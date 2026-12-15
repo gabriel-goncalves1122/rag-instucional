@@ -1,0 +1,103 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: prg_rag_ollama
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    environment:
+      - OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}
+      - OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-1}
+    volumes:
+      - ollama_models:/root/.ollama
+    cpus: "12.0"
+    mem_limit: 8g
+    networks:
+      - rag_network
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: prg_rag_ollama_init
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:3b}
+    entrypoint: ["/bin/sh", "-c", "ollama pull \"$OLLAMA_MODEL\""]
+    networks:
+      - rag_network
+
+  pipeline:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    container_name: prg_rag_pipeline
+    profiles: ["etl"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - FASTEMBED_CACHE_PATH=/tmp/fastembed_cache
+    volumes:
+      - ./data:/app/data
+      - ./pipeline.log:/app/pipeline.log
+      - fastembed_cache:/tmp/fastembed_cache
+    command: ["uv", "run", "--no-sync", "python", "-m", "cli.pipeline"]
+    cpus: "6.0"
+    mem_limit: 4g
+    networks:
+      - rag_network
+
+  rag-mcp:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    container_name: prg_rag_mcp
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:3b}
+      - MODELO_EMBEDDING=${MODELO_EMBEDDING:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      - MCP_HOST=${MCP_HOST:-0.0.0.0}
+      - MCP_PORT=${MCP_PORT:-8000}
+      - FASTEMBED_CACHE_PATH=/tmp/fastembed_cache
+    ports:
+      - "${MCP_PORT:-8000}:8000"
+    volumes:
+      - ./data/ouro:/app/data/ouro:ro
+      - fastembed_cache:/tmp/fastembed_cache
+    command: ["uv", "run", "--no-sync", "python", "-m", "ia.mcp_servidor"]
+    cpus: "4.0"
+    mem_limit: 2g
+    networks:
+      - rag_network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+networks:
+  rag_network:
+    driver: bridge
+
+volumes:
+  ollama_models:
+  fastembed_cache:
