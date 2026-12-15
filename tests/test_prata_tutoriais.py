@@ -1,4 +1,4 @@
-from prg_rag.processamento.prata_tutoriais import extrair_urls_slides_tutorial
+﻿from processamento.prata_tutoriais import extrair_urls_slides_tutorial
 
 
 def test_extrair_urls_slides_tutorial_filtra_uploads() -> None:

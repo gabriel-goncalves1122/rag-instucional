@@ -1,9 +1,9 @@
-import asyncio
+﻿import asyncio
 import json
 from pathlib import Path
 import httpx
 
-from prg_rag.ingestao.comum.descoberta_documentos import (
+from ingestao.comum.descoberta_documentos import (
     detectar_extensao,
     extrair_links_documentos_filtrados,
     normalizar_url_download,

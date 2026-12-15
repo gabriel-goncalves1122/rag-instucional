@@ -1,7 +1,7 @@
-from pathlib import Path
+﻿from pathlib import Path
 
-from prg_rag.modelos import ChunkPrata
-from prg_rag.ouro.repositorio_vetorial import RepositorioOuroDuckDB
+from core.modelos import ChunkPrata
+from indexacao.repositorio_duckdb import RepositorioOuroDuckDB
 
 
 def _criar_chunk(chunk_id: str, contexto: str, titulo: str, texto: str) -> ChunkPrata:

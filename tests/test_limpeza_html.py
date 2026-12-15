@@ -1,4 +1,4 @@
-from prg_rag.processamento.limpeza_html import (
+﻿from processamento.limpeza_html import (
     extrair_acordeoes_elementor,
     extrair_texto_principal,
     extrair_titulo_pagina,

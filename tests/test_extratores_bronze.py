@@ -1,18 +1,18 @@
-import asyncio
+﻿import asyncio
 import hashlib
 import json
 from pathlib import Path
 import httpx
 import pytest
 
-from prg_rag.ingestao.extratores.cops import extrair_cops_para_bronze
-from prg_rag.ingestao.extratores.cursos import extrair_cursos_para_bronze, extrair_links_cursos
-from prg_rag.ingestao.extratores.documentos import extrair_documentos_para_bronze
-from prg_rag.ingestao.extratores.faqs import extrair_faqs_para_bronze
-from prg_rag.ingestao.extratores.institucional import extrair_institucional_para_bronze
-from prg_rag.ingestao.extratores.servicos import extrair_servicos_para_bronze
-from prg_rag.ingestao.extratores.tutoriais import extrair_tutoriais_para_bronze
-from prg_rag.modelos import MetadadosBronze
+from ingestao.extratores.extrator_cops import extrair_cops_para_bronze
+from ingestao.extratores.extrator_cursos import extrair_cursos_para_bronze, extrair_links_cursos
+from ingestao.extratores.extrator_documentos import extrair_documentos_para_bronze
+from ingestao.extratores.extrator_faqs import extrair_faqs_para_bronze
+from ingestao.extratores.extrator_institucional import extrair_institucional_para_bronze
+from ingestao.extratores.extrator_servicos import extrair_servicos_para_bronze
+from ingestao.extratores.extrator_tutoriais import extrair_tutoriais_para_bronze
+from core.modelos import MetadadosBronze
 
 
 def test_extrair_faqs_para_bronze_idempotente_e_adiciona_na_lista(tmp_path: Path) -> None:

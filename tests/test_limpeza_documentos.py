@@ -1,4 +1,4 @@
-from prg_rag.processamento.limpeza_documentos import (
+﻿from processamento.limpeza_documentos import (
     detectar_formato_por_magic_bytes,
     eh_conteudo_valido,
     limpar_texto_documento,
