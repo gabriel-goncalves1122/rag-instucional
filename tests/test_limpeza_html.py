@@ -4,6 +4,7 @@ from processamento.limpeza_html import (
     extrair_acordeoes_elementor,
     extrair_texto_principal,
     extrair_titulo_pagina,
+    segmentar_por_secoes,
     segmentar_texto,
 )
 
@@ -68,3 +69,25 @@ def test_segmentar_texto_respeita_tamanho() -> None:
     chunks = segmentar_texto(texto, max_chars=250, overlap=40)
     assert len(chunks) > 1
     assert all(len(c) <= 250 for c in chunks)
+
+
+def test_extrair_texto_principal_preserva_tabelas_e_segmenta_por_secoes() -> None:
+    html = """
+    <html><body>
+      <div id="content">
+        <h2>Calendário 2026</h2>
+        <table>
+          <tr><th>Etapa</th><th>Data</th></tr>
+          <tr><td>Inscrição</td><td>10/03/2026</td></tr>
+        </table>
+      </div>
+    </body></html>
+    """
+    texto, _ = extrair_texto_principal(html)
+    assert "## Calendário 2026" in texto
+    assert "| Etapa | Data |" in texto
+    assert "| Inscrição | 10/03/2026 |" in texto
+
+    secoes = segmentar_por_secoes(texto, max_chars=500)
+    assert len(secoes) == 1
+    assert secoes[0][0] == "Calendário 2026"
