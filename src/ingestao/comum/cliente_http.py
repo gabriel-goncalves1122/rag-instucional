@@ -1,6 +1,11 @@
 import asyncio
 from dataclasses import dataclass
+from pathlib import Path
+import ssl
+import certifi
 import httpx
+
+from core.config import CAMINHO_CERT_ICPEDU
 
 
 @dataclass(frozen=True)
@@ -10,6 +15,14 @@ class ResultadoHttp:
     url: str
     status_code: int
     conteudo: bytes
+
+
+def criar_contexto_ssl_unifei(caminho_cert_extra: Path | None = CAMINHO_CERT_ICPEDU) -> ssl.SSLContext:
+    """Cria SSLContext com raízes certifi e cadeia intermediária ICP-Edu/RNP para domínios UNIFEI."""
+    contexto = ssl.create_default_context(cafile=certifi.where())
+    if caminho_cert_extra is not None and caminho_cert_extra.exists():
+        contexto.load_verify_locations(cafile=str(caminho_cert_extra))
+    return contexto
 
 
 async def buscar_html_async(
