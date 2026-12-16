@@ -1,0 +1,110 @@
+[
+  {
+    "pergunta": "Existe trote na UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/faq_ingressantes/"
+  },
+  {
+    "pergunta": "A UNIFEI possui moradia estudantil?",
+    "url_esperada": "https://prg.unifei.edu.br/faq_ingressantes/"
+  },
+  {
+    "pergunta": "Como acessar o Wi-Fi EDUROAM no campus?",
+    "url_esperada": "https://prg.unifei.edu.br/faq_ingressantes/"
+  },
+  {
+    "pergunta": "Como funciona o Restaurante Universitário (RU)?",
+    "url_esperada": "https://prg.unifei.edu.br/faq_ingressantes/"
+  },
+  {
+    "pergunta": "Como faço a matrícula digital para ingressantes?",
+    "url_esperada": "https://prg.unifei.edu.br/faq-documentacao-para-matricula/"
+  },
+  {
+    "pergunta": "Posso entregar os documentos de matrícula presencialmente?",
+    "url_esperada": "https://prg.unifei.edu.br/faq-documentacao-para-matricula/"
+  },
+  {
+    "pergunta": "Posso fazer matrícula usando certificado do ENCCEJA?",
+    "url_esperada": "https://prg.unifei.edu.br/faq-documentacao-para-matricula/"
+  },
+  {
+    "pergunta": "Como funciona a Lista de Espera do SISU na UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/faq-sisu/"
+  },
+  {
+    "pergunta": "Quais edições do ENEM são aceitas no SISU da UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/faq-sisu/"
+  },
+  {
+    "pergunta": "Como funciona a comissão de heteroidentificação?",
+    "url_esperada": "https://prg.unifei.edu.br/faq_heteroidentificacao/"
+  },
+  {
+    "pergunta": "Quais documentos são exigidos na análise de renda para cotas?",
+    "url_esperada": "https://prg.unifei.edu.br/faq_comprovacao_renda/"
+  },
+  {
+    "pergunta": "Quem pode concorrer às cotas LB_PCD e LI_PCD?",
+    "url_esperada": "https://prg.unifei.edu.br/faq_pessoas_com_deficiencia/"
+  },
+  {
+    "pergunta": "Como fazer o primeiro cadastro no SIGAA?",
+    "url_esperada": "https://prg.unifei.edu.br/tutoriais-unifei/cadastro-no-sigaa/"
+  },
+  {
+    "pergunta": "Como se cadastrar no SIGAA pelo celular?",
+    "url_esperada": "https://prg.unifei.edu.br/tutoriais-unifei/cadastro-no-sigaa-pelo-celular/"
+  },
+  {
+    "pergunta": "Como ter acesso ao e-mail institucional da UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/tutoriais-unifei/acesso-ao-email-institucional/"
+  },
+  {
+    "pergunta": "Como solicitar trancamento ou suspensão do semestre?",
+    "url_esperada": "https://prg.unifei.edu.br/cra/"
+  },
+  {
+    "pergunta": "Quantos semestres posso trancar na graduação?",
+    "url_esperada": "https://prg.unifei.edu.br/cra/suspensao-do-programa-de-graduacao/"
+  },
+  {
+    "pergunta": "Como funciona o ajuste de matrícula em disciplinas?",
+    "url_esperada": "https://prg.unifei.edu.br/cpaa/ajuste-de-matricula/"
+  },
+  {
+    "pergunta": "Como solicitar regime de exercícios domiciliares ou tratamento excepcional?",
+    "url_esperada": "https://prg.unifei.edu.br/regime-de-exercicios-domiciliares/"
+  },
+  {
+    "pergunta": "Como formalizar o Termo de Compromisso de Estágio em Itajubá?",
+    "url_esperada": "https://prg.unifei.edu.br/cceae/estagios/"
+  },
+  {
+    "pergunta": "Os alunos da UNIFEI têm seguro de vida gratuito?",
+    "url_esperada": "https://prg.unifei.edu.br/seguro/"
+  },
+  {
+    "pergunta": "Onde encontro o curso de Inteligência Artificial em Pouso Alegre?",
+    "url_esperada": "https://prg.unifei.edu.br/cursos/inteligencia-artificial-pouso-alegre/"
+  },
+  {
+    "pergunta": "Como funciona o curso de Engenharia de Computação na UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/cursos/engenharia-de-computacao/"
+  },
+  {
+    "pergunta": "O que é o Seriado da UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/cops/seriado/"
+  },
+  {
+    "pergunta": "Qual o e-mail da coordenação de Ciência da Computação em Itajubá?",
+    "url_esperada": "https://prg.unifei.edu.br/cursos/ciencia-da-computacao/"
+  },
+  {
+    "pergunta": "Qual a duração do curso de Engenharia de Software em Pouso Alegre?",
+    "url_esperada": "https://prg.unifei.edu.br/cursos/engenharia-de-software-pouso-alegre/"
+  },
+  {
+    "pergunta": "Como funciona o curso de Física Licenciatura EaD?",
+    "url_esperada": "https://prg.unifei.edu.br/cursos/fisica-licenciatura-ead/"
+  }
+]

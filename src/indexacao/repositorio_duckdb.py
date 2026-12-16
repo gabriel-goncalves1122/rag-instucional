@@ -3,10 +3,11 @@
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
+import unicodedata
 
 import duckdb
 
-from core.modelos import ChunkPrata
+from core.modelos import ChunkPrata, CursoEstruturado
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class ResultadoBuscaOuro:
     tipo_conteudo: str
     titulo: str
     secao: str
+    campus: str
     texto: str
     url_fonte: str
     score: float
@@ -62,6 +64,8 @@ class RepositorioOuroDuckDB:
                 tipo_conteudo VARCHAR NOT NULL,
                 titulo VARCHAR NOT NULL,
                 secao VARCHAR NOT NULL,
+                campus VARCHAR NOT NULL,
+                prioridade_fonte DOUBLE NOT NULL,
                 texto VARCHAR NOT NULL,
                 url_fonte VARCHAR NOT NULL,
                 hash_conteudo VARCHAR NOT NULL,
@@ -77,6 +81,8 @@ class RepositorioOuroDuckDB:
                 c.tipo_conteudo,
                 c.titulo,
                 c.secao,
+                c.campus,
+                c.prioridade_fonte,
                 c.texto,
                 str(c.url_fonte),
                 c.hash_conteudo,
@@ -87,8 +93,9 @@ class RepositorioOuroDuckDB:
         self.conn.executemany(
             """
             INSERT INTO chunks_ouro (
-                chunk_id, contexto, slug, tipo_conteudo, titulo, secao, texto, url_fonte, hash_conteudo, embedding
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                chunk_id, contexto, slug, tipo_conteudo, titulo, secao, campus,
+                prioridade_fonte, texto, url_fonte, hash_conteudo, embedding
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             registros,
         )
@@ -103,15 +110,22 @@ class RepositorioOuroDuckDB:
         embedding_consulta: list[float],
         top_k: int = 5,
         contexto: str | None = None,
+        campus: str | None = None,
     ) -> list[ResultadoBuscaOuro]:
-        """Executa busca híbrida (Vetorial + BM25 via RRF) com filtro opcional de contexto."""
+        """Executa busca híbrida (Vetorial + BM25 via RRF ponderado) com filtros opcionais."""
         self.conn.execute("LOAD fts;")
-        filtro_sql = "WHERE contexto = ?" if contexto else ""
-        params_vet: list[object] = [embedding_consulta]
-        params_fts: list[object] = [consulta]
+
+        condicoes: list[str] = []
+        params_filtro: list[object] = []
         if contexto:
-            params_vet.append(contexto)
-            params_fts.append(contexto)
+            condicoes.append("contexto = ?")
+            params_filtro.append(contexto)
+        if campus:
+            condicoes.append("(campus = ? OR campus = 'geral')")
+            params_filtro.append(campus)
+
+        where_vet = f"WHERE {' AND '.join(condicoes)}" if condicoes else ""
+        and_fts = f"AND {' AND '.join(condicoes)}" if condicoes else ""
 
         sql = f"""
         WITH vetorial AS (
@@ -119,7 +133,7 @@ class RepositorioOuroDuckDB:
                 chunk_id,
                 ROW_NUMBER() OVER (ORDER BY array_cosine_similarity(embedding, ?::FLOAT[{self._dimensao}]) DESC) AS rank_vet
             FROM chunks_ouro
-            {filtro_sql}
+            {where_vet}
             LIMIT 30
         ),
         textual AS (
@@ -127,10 +141,10 @@ class RepositorioOuroDuckDB:
                 chunk_id,
                 ROW_NUMBER() OVER (ORDER BY score DESC) AS rank_fts
             FROM (
-                SELECT chunk_id, contexto, fts_main_chunks_ouro.match_bm25(chunk_id, ?) AS score
+                SELECT chunk_id, contexto, campus, fts_main_chunks_ouro.match_bm25(chunk_id, ?) AS score
                 FROM chunks_ouro
             )
-            WHERE score IS NOT NULL {"AND contexto = ?" if contexto else ""}
+            WHERE score IS NOT NULL {and_fts}
             LIMIT 30
         ),
         rrf AS (
@@ -141,13 +155,15 @@ class RepositorioOuroDuckDB:
             FULL OUTER JOIN textual t ON v.chunk_id = t.chunk_id
         )
         SELECT
-            c.chunk_id, c.contexto, c.slug, c.tipo_conteudo, c.titulo, c.secao, c.texto, c.url_fonte, r.rrf_score
+            c.chunk_id, c.contexto, c.slug, c.tipo_conteudo, c.titulo, c.secao, c.campus,
+            c.texto, c.url_fonte, (r.rrf_score * c.prioridade_fonte) AS score_final
         FROM rrf r
         JOIN chunks_ouro c ON c.chunk_id = r.chunk_id
-        ORDER BY r.rrf_score DESC
+        ORDER BY score_final DESC
         LIMIT ?
         """
-        rows = self.conn.execute(sql, [*params_vet, *params_fts, top_k]).fetchall()
+        params = [embedding_consulta, *params_filtro, consulta, *params_filtro, top_k]
+        rows = self.conn.execute(sql, params).fetchall()
         return [
             ResultadoBuscaOuro(
                 chunk_id=row[0],
@@ -156,9 +172,131 @@ class RepositorioOuroDuckDB:
                 tipo_conteudo=row[3],
                 titulo=row[4],
                 secao=row[5],
-                texto=row[6],
-                url_fonte=row[7],
-                score=float(row[8]),
+                campus=row[6],
+                texto=row[7],
+                url_fonte=row[8],
+                score=float(row[9]),
             )
             for row in rows
         ]
+
+    def inicializar_e_popular_cursos(self, cursos: list[CursoEstruturado]) -> None:
+        """Cria e popula a tabela estruturada cursos_ouro no DuckDB."""
+        self.conn.execute("DROP TABLE IF EXISTS cursos_ouro")
+        self.conn.execute(
+            """
+            CREATE TABLE cursos_ouro (
+                slug VARCHAR PRIMARY KEY,
+                nome VARCHAR NOT NULL,
+                campus VARCHAR NOT NULL,
+                unidade_academica VARCHAR NOT NULL,
+                coordenador VARCHAR NOT NULL,
+                duracao VARCHAR NOT NULL,
+                turno VARCHAR NOT NULL,
+                email VARCHAR NOT NULL,
+                url_curso VARCHAR NOT NULL,
+                url_ppc_sigaa VARCHAR NOT NULL,
+                url_emec VARCHAR NOT NULL
+            )
+            """
+        )
+        if not cursos:
+            return
+        registros = [
+            (
+                c.slug,
+                c.nome,
+                c.campus,
+                c.unidade_academica,
+                c.coordenador,
+                c.duracao,
+                c.turno,
+                c.email,
+                str(c.url_curso),
+                c.url_ppc_sigaa,
+                c.url_emec,
+            )
+            for c in cursos
+        ]
+        self.conn.executemany(
+            """
+            INSERT INTO cursos_ouro VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            registros,
+        )
+
+    def buscar_cursos(self, nome_ou_termo: str, campus: str | None = None) -> list[CursoEstruturado]:
+        """Consulta cursos estruturados por nome/área e campus opcional."""
+        termo = f"%{nome_ou_termo.strip().lower()}%"
+        sql = """
+        SELECT slug, nome, campus, unidade_academica, coordenador, duracao, turno, email,
+               url_curso, url_ppc_sigaa, url_emec
+        FROM cursos_ouro
+        WHERE lower(nome) LIKE ?
+        """
+        params: list[object] = [termo]
+        if campus:
+            sql += " AND lower(campus) = ?"
+            params.append(campus.strip().lower())
+        sql += " ORDER BY nome, campus"
+        rows = self.conn.execute(sql, params).fetchall()
+        return [
+            CursoEstruturado(
+                slug=r[0],
+                nome=r[1],
+                campus=r[2],
+                unidade_academica=r[3],
+                coordenador=r[4],
+                duracao=r[5],
+                turno=r[6],
+                email=r[7],
+                url_curso=r[8],
+                url_ppc_sigaa=r[9],
+                url_emec=r[10],
+            )
+            for r in rows
+        ]
+
+    def buscar_cursos_por_texto(self, consulta: str, campus: str | None = None) -> list[CursoEstruturado]:
+        """Encontra cursos cujo nome aparece na consulta do usuário (sem acentos)."""
+        existe = self.conn.execute(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'cursos_ouro'"
+        ).fetchone()[0]
+        if not existe:
+            return []
+
+        norm_consulta = (
+            unicodedata.normalize("NFKD", consulta).encode("ascii", "ignore").decode("ascii").lower()
+        )
+        sql = (
+            "SELECT slug, nome, campus, unidade_academica, coordenador, duracao, turno, email, "
+            "url_curso, url_ppc_sigaa, url_emec FROM cursos_ouro"
+        )
+        params: list[object] = []
+        if campus:
+            sql += " WHERE lower(campus) = ?"
+            params.append(campus.strip().lower())
+        rows = self.conn.execute(sql, params).fetchall()
+
+        encontrados: list[CursoEstruturado] = []
+        for r in rows:
+            nome_norm = (
+                unicodedata.normalize("NFKD", r[1]).encode("ascii", "ignore").decode("ascii").lower()
+            )
+            if nome_norm in norm_consulta:
+                encontrados.append(
+                    CursoEstruturado(
+                        slug=r[0],
+                        nome=r[1],
+                        campus=r[2],
+                        unidade_academica=r[3],
+                        coordenador=r[4],
+                        duracao=r[5],
+                        turno=r[6],
+                        email=r[7],
+                        url_curso=r[8],
+                        url_ppc_sigaa=r[9],
+                        url_emec=r[10],
+                    )
+                )
+        return encontrados[:3]

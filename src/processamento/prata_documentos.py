@@ -1,10 +1,14 @@
 ﻿import hashlib
+from io import BytesIO
 import logging
 from pathlib import Path
 import time
 
 from docx import Document
+import numpy as np
+from PIL import Image
 import pymupdf
+from rapidocr_onnxruntime import RapidOCR
 
 from core.config import VERSAO_PARSER_DOCS
 from ingestao.comum.escritor_bronze import carregar_proveniencia, escrever_atomico_texto
@@ -16,7 +20,12 @@ from processamento.limpeza_documentos import (
     remover_cabecalhos_rodapes_repetidos,
     resolver_titulo_documento,
 )
-from processamento.limpeza_html import extrair_texto_principal, segmentar_texto
+from processamento.limpeza_html import (
+    extrair_texto_principal,
+    inferir_campus,
+    inferir_prioridade_fonte,
+    segmentar_texto,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +51,20 @@ def _extrair_paginas_pdf(caminho: Path) -> list[str]:
     with pymupdf.open(caminho) as doc:
         for pagina in doc:
             paginas.append(pagina.get_text("text"))
+    return paginas
+
+
+def _extrair_paginas_pdf_ocr(caminho: Path, motor: RapidOCR) -> list[str]:
+    """Aplica OCR página a página em PDFs escaneados usando PyMuPDF + RapidOCR."""
+    paginas: list[str] = []
+    with pymupdf.open(caminho) as doc:
+        for pagina in doc:
+            pix = pagina.get_pixmap(dpi=150)
+            img = Image.open(BytesIO(pix.tobytes("png"))).convert("RGB")
+            img.thumbnail((1400, 1400))
+            resultado, _ = motor(np.array(img))
+            linhas = [item[1].strip() for item in (resultado or []) if len(item) >= 2 and item[1].strip()]
+            paginas.append("\n".join(linhas))
     return paginas
 
 
@@ -92,6 +115,8 @@ def _adicionar_chunk_se_valido(
             tipo_conteudo=tipo_conteudo,
             titulo=titulo,
             secao=secao,
+            campus=inferir_campus(slug, titulo, contexto),
+            prioridade_fonte=inferir_prioridade_fonte(contexto, tipo_conteudo),
             texto=trecho,
             url_fonte=url_fonte,
             links_referenciados=links,
@@ -111,6 +136,7 @@ def processar_documentos_para_prata(diretorio_bronze: Path, diretorio_prata: Pat
     hashes_por_grupo: dict[str, set[str]] = {ctx: set() for ctx in _DESTINOS_POR_CONTEXTO}
     pdfs_sem_texto: list[str] = []
     docs_legados: list[str] = []
+    motor_ocr: RapidOCR | None = None
     extraidos = 0
     descartados = 0
 
@@ -136,8 +162,14 @@ def processar_documentos_para_prata(diretorio_bronze: Path, diretorio_prata: Pat
             paginas_brutas = _extrair_paginas_pdf(caminho)
             paginas_limpas = [limpar_texto_documento(p) for p in remover_cabecalhos_rodapes_repetidos(paginas_brutas)]
             if not any(paginas_limpas):
-                pdfs_sem_texto.append(caminho.name)
-                continue
+                if meta.contexto == "cops_arquivos":
+                    logger.info("[prata:docs] Aplicando OCR em edital/portaria escaneada: %s", caminho.name)
+                    motor_ocr = motor_ocr or RapidOCR()
+                    paginas_ocr = _extrair_paginas_pdf_ocr(caminho, motor_ocr)
+                    paginas_limpas = [limpar_texto_documento(p) for p in remover_cabecalhos_rodapes_repetidos(paginas_ocr)]
+                if not any(paginas_limpas):
+                    pdfs_sem_texto.append(caminho.name)
+                    continue
             extraidos += 1
             for num_pag, texto_pag in enumerate(paginas_limpas, start=1):
                 if not texto_pag:

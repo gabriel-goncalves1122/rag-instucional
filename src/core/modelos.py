@@ -23,8 +23,26 @@ class ChunkPrata(BaseModel):
     tipo_conteudo: str = Field(..., min_length=1)
     titulo: str = Field(..., min_length=1)
     secao: str = Field(default="")
+    campus: str = Field(default="geral")
+    prioridade_fonte: float = Field(default=1.0, gt=0.0)
     texto: str = Field(..., min_length=1)
     url_fonte: HttpUrl
     links_referenciados: list[str] = Field(default_factory=list)
     hash_conteudo: str = Field(..., min_length=64, max_length=64)
     versao_parser: str = Field(..., min_length=1)
+
+
+class CursoEstruturado(BaseModel):
+    """Contrato estruturado para os cursos de graduação na Prata e Ouro."""
+
+    slug: str = Field(..., min_length=1)
+    nome: str = Field(..., min_length=1)
+    campus: str = Field(..., min_length=1)
+    unidade_academica: str = Field(default="")
+    coordenador: str = Field(default="")
+    duracao: str = Field(default="")
+    turno: str = Field(default="")
+    email: str = Field(default="")
+    url_curso: HttpUrl
+    url_ppc_sigaa: str = Field(default="")
+    url_emec: str = Field(default="")

@@ -9,9 +9,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src \
     UV_LINK_MODE=copy
 
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --frozen --no-dev && \
+    uv run --no-sync python -c "import duckdb; c = duckdb.connect(); c.execute('INSTALL fts; LOAD fts;')" --no-install-project
 
 COPY src ./src
 
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev && \
+    uv run --no-sync python -c "import duckdb; c = duckdb.connect(); c.execute('INSTALL fts; LOAD fts;')"

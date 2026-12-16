@@ -1,4 +1,6 @@
-﻿from processamento.limpeza_html import (
+﻿from bs4 import BeautifulSoup
+
+from processamento.limpeza_html import (
     extrair_acordeoes_elementor,
     extrair_texto_principal,
     extrair_titulo_pagina,
@@ -46,6 +48,19 @@ def test_extrair_texto_principal_remove_ruido() -> None:
     assert "Menu" not in texto
     assert "Rodapé" not in texto
     assert "console.log" not in texto
+
+
+def test_extrair_texto_principal_remove_eael_menu_e_embute_links() -> None:
+    html = """
+    <div class="entry-content">
+      <div class="elementor-widget-eael-simple-menu">Início Cursos Seriado</div>
+      <p>Veja o <a href="https://sigaa.unifei.edu.br/ppc">Projeto Pedagógico</a>.</p>
+    </div>
+    """
+    texto, links = extrair_texto_principal(BeautifulSoup(html, "lxml"))
+    assert "Início Cursos Seriado" not in texto
+    assert "[Projeto Pedagógico](https://sigaa.unifei.edu.br/ppc)" in texto
+    assert links == ["https://sigaa.unifei.edu.br/ppc"]
 
 
 def test_segmentar_texto_respeita_tamanho() -> None:

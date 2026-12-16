@@ -115,6 +115,8 @@ def processar_tutoriais_para_prata(
                         tipo_conteudo="tutorial_ocr",
                         titulo=titulo,
                         secao=f"Passo a passo (Parte {idx_chunk})",
+                        campus="geral",
+                        prioridade_fonte=1.20,
                         texto=trecho,
                         url_fonte=meta.url,
                         links_referenciados=[],

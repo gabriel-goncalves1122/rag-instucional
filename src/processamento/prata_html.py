@@ -12,6 +12,8 @@ from processamento.limpeza_html import (
     extrair_acordeoes_elementor,
     extrair_texto_principal,
     extrair_titulo_pagina,
+    inferir_campus,
+    inferir_prioridade_fonte,
     segmentar_texto,
 )
 
@@ -62,6 +64,8 @@ def processar_faqs_para_prata(diretorio_bronze: Path, diretorio_prata: Path) -> 
         html = caminho.read_text(encoding="utf-8", errors="ignore")
         soup = BeautifulSoup(html, "lxml")
         titulo = extrair_titulo_pagina(soup)
+        campus = inferir_campus(meta.slug, titulo, meta.contexto)
+        prioridade = inferir_prioridade_fonte(meta.contexto, "faq_qa")
         for idx, (pergunta, resposta, links) in enumerate(extrair_acordeoes_elementor(soup), start=1):
             texto = f"Pergunta: {pergunta}\nResposta: {resposta}"
             hash_texto = _hash_texto(texto)
@@ -76,6 +80,8 @@ def processar_faqs_para_prata(diretorio_bronze: Path, diretorio_prata: Path) -> 
                     tipo_conteudo="faq_qa",
                     titulo=titulo,
                     secao=pergunta,
+                    campus=campus,
+                    prioridade_fonte=prioridade,
                     texto=texto,
                     url_fonte=meta.url,
                     links_referenciados=links,
@@ -113,6 +119,8 @@ def processar_paginas_para_prata(diretorio_bronze: Path, diretorio_prata: Path) 
         html = caminho.read_text(encoding="utf-8", errors="ignore")
         soup = BeautifulSoup(html, "lxml")
         titulo = extrair_titulo_pagina(soup)
+        campus = inferir_campus(meta.slug, titulo, meta.contexto)
+        prioridade = inferir_prioridade_fonte(meta.contexto, "pagina_html")
         texto_principal, links = extrair_texto_principal(soup)
         for idx, trecho in enumerate(segmentar_texto(texto_principal), start=1):
             hash_texto = _hash_texto(trecho)
@@ -127,6 +135,8 @@ def processar_paginas_para_prata(diretorio_bronze: Path, diretorio_prata: Path) 
                     tipo_conteudo="pagina_html",
                     titulo=titulo,
                     secao=f"Parte {idx}",
+                    campus=campus,
+                    prioridade_fonte=prioridade,
                     texto=trecho,
                     url_fonte=meta.url,
                     links_referenciados=links,

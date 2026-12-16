@@ -1,64 +1,81 @@
-# Chatbot RAG — Pró-Reitoria de Graduação (PRG / UNIFEI)
+# Assistente Virtual PRG / UNIFEI (RAG + FastMCP)
 
-Pipeline Lakehouse (camadas **Bronze** e **Prata**) e base para um **chatbot baseado em RAG (Retrieval-Augmented Generation)** voltado a **alunos ingressantes** e **futuros alunos** (SISU, Vestibular, Seriado e Transferências) da **Universidade Federal de Itajubá (UNIFEI)**.
-
-- **Fonte principal:** [`https://prg.unifei.edu.br/`](https://prg.unifei.edu.br/)
-- **Descrição do projeto:** *Pipeline Lakehouse (Bronze/Prata) e base RAG para atendimento de alunos ingressantes e candidatos da PRG/UNIFEI.*
+Chatbot baseado em **RAG (*Retrieval-Augmented Generation*)** para auxiliar **alunos ingressantes** e **futuros alunos** da Universidade Federal de Itajubá (UNIFEI) com dúvidas sobre processos seletivos (SISU, Vestibular, Seriado, Transferências), matrícula digital, SIGAA, normas acadêmicas, estágios e cursos de graduação.
 
 ---
 
-## Arquitetura
-
-O projeto segue a **Arquitetura Medalhão** combinada com o padrão **FCIS (*Functional Core, Imperative/OO Shell*)**:
-
-- **Camada Bronze (`data/bronze/`):** armazenamento imutável dos documentos originais (`.html`, `.pdf`, `.doc`) isolados por contexto (`cops`, `cursos`, `documentos`, `faqs`, `institucional`, `servicos`, `tutoriais`), com escrita atômica (`.tmp` + `.replace()`) e rastreabilidade por SHA-256 (`*__proveniencia.json`).
-- **Camada Prata (`data/prata/`):** extração, limpeza e segmentação de texto em chunks estruturados (`chunks_faqs.jsonl`, `chunks_paginas.jsonl`) com metadados completos (`chunk_id`, `contexto`, `slug`, `secao`, `hash_conteudo`, `versao_parser`).
-- **Núcleo Funcional (`src/prg_rag/processamento/limpeza_html.py`):** funções puras e determinísticas para limpeza de HTML, extração de acordeões Elementor e segmentação de texto.
-
----
-
-## Estrutura do Projeto
+## Arquitetura (Medalhão + Serving IA)
 
 ```text
-├── docs/                   # Documentação de levantamento e arquitetura
-├── src/prg_rag/
-│   ├── cli/                # Scripts de linha de comando (Bronze e Prata)
-│   ├── core/               # Configurações centralizadas e logging
-│   ├── ingestao/           # Cliente HTTP async, descoberta de documentos e escritor Bronze
-│   ├── processamento/      # Núcleo puro de limpeza HTML e geração da camada Prata
-│   └── modelos.py          # Contratos Pydantic (MetadadosBronze, ChunkPrata)
-├── tests/                  # Testes unitários (pytest)
-├── pyproject.toml          # Dependências e configuração do projeto (uv)
-└── uv.lock                 # Lockfile reproduzível
+Portal PRG/UNIFEI ──▶ [Bronze] data/bronze/ (HTMLs + PDFs + proveniência SHA-256)
+                         │
+                         ▼
+                      [Prata]  data/prata/  (JSONLs limpos + OCR + 49 cursos estruturados)
+                         │
+                         ▼
+                      [Ouro]   data/ouro/   (DuckDB híbrido: Vetorial + BM25 + cursos_ouro)
+                         │
+                         ▼
+                 [Serving IA]  FastMCP (read_only=True) + Ollama (qwen2.5:7b) + Streamlit UI
+```
+
+### Estrutura do Projeto
+
+- `src/core/`: configuração ancorada ([config.py](src/core/config.py)), logging estruturado e contratos Pydantic ([modelos.py](src/core/modelos.py)).
+- `src/ingestao/`: extratores assíncronos por contexto (`faqs`, `cursos`, `documentos`, `cops`, `servicos`, `tutoriais`, `institucional`) com idempotência por `sha256`.
+- `src/processamento/`: limpeza pura de HTML/Elementor, PDFs/DOCX (`pymupdf`/`python-docx`), OCR (`RapidOCR`) para editais/tutoriais e extração estruturada de cursos.
+- `src/indexacao/`: embeddings locais (`fastembed`), repositório híbrido DuckDB (`array_cosine_similarity` + FTS/BM25 via RRF) e expansão/contextualização de consultas.
+- `src/ia/`: servidor `FastMCP` (`buscar_base_prg`, `responder_duvida_prg`, `consultar_curso`, `indicar_setor_atendimento`, `/health`, `/chat/stream`) + cliente Ollama.
+- `src/ui/`: interface web em Streamlit com streaming de resposta e fontes clicáveis.
+- `src/cli/`: orquestrador único ([pipeline.py](src/cli/pipeline.py)) e avaliador ([avaliar_rag.py](src/cli/avaliar_rag.py)).
+
+---
+
+## Métricas e Validação
+
+- **Testes automatizados (`uv run pytest`):** **34/34 testes passando**.
+- **Avaliação de Retrieval (*Golden Dataset* com 27 perguntas):**
+  - **Hit@3:** `92.6%` (`25/27`)
+  - **Hit@5:** `96.3%` (`26/27`)
+  - **MRR:** `0.812`
+
+---
+
+## Como Rodar com Docker Compose (Recomendado)
+
+```powershell
+# 1. Crie o arquivo de ambiente
+Copy-Item .env.example .env
+
+# 2. Suba Ollama, FastMCP e Streamlit
+docker compose up -d --build
+```
+
+- **Interface Web (Streamlit):** `http://localhost:8501`
+- **Servidor FastMCP:** `http://localhost:8000/mcp` (healthcheck em `/health`)
+
+Para rodar o pipeline completo de atualização de dados (`Bronze → Prata → Ouro`) via Docker:
+
+```powershell
+docker compose --profile etl run --rm pipeline
 ```
 
 ---
 
-## Como Executar
+## Desenvolvimento Local (`uv`)
 
-O projeto utiliza exclusivamente o **Astral `uv`**:
-
-```bash
-# Instalar dependências
+```powershell
 uv sync
-
-# Executar testes unitários
-uv run pytest -q
-
-# Coletar páginas HTML para a camada Bronze
-uv run python -m prg_rag.cli.coletar_bronze
-
-# Coletar documentos anexos (PDF/DOC) para a camada Bronze
-uv run python -m prg_rag.cli.coletar_arquivos
-
-# Processar HTMLs da Bronze para chunks na camada Prata
-uv run python -m prg_rag.cli.processar_prata
+uv run pytest
+uv run python -m cli.pipeline --a-partir-de prata
+uv run python -m cli.avaliar_rag
 ```
 
 ---
 
-## Documentação de Apoio
+## Documentação de Pesquisa
 
-1. [Visão Geral e Arquitetura RAG](docs/01-visao-geral-e-arquitetura-rag.md)
-2. [Inventário Completo por Tipo de Dado](docs/02-inventario-tipos-de-dados.md)
-3. [Mapeamento de Cursos e Matriz de Contatos](docs/03-mapeamento-cursos-e-contatos.md)
+- [01 — Visão Geral e Arquitetura RAG](docs/01-visao-geral-e-arquitetura-rag.md)
+- [02 — Inventário Completo por Tipo de Dado](docs/02-inventario-tipos-de-dados.md)
+- [03 — Mapeamento de Cursos e Contatos](docs/03-mapeamento-cursos-e-contatos.md)
+- [Guia de Evolução de Projetos de Software](docs/guia-evolucao-projetos-software.md)

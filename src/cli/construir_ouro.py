@@ -9,7 +9,7 @@ from core.config import (
     MODELO_EMBEDDING,
 )
 from core.logging_config import configurar_logging
-from core.modelos import ChunkPrata
+from core.modelos import ChunkPrata, CursoEstruturado
 from indexacao.embedder import gerar_embeddings_lote
 from indexacao.repositorio_duckdb import RepositorioOuroDuckDB
 
@@ -38,13 +38,24 @@ def carregar_chunks_prata(diretorio_prata: Path) -> list[ChunkPrata]:
     return chunks
 
 
+def carregar_cursos_prata(diretorio_prata: Path) -> list[CursoEstruturado]:
+    """Carrega os cursos estruturados da Camada Prata."""
+    arquivo = diretorio_prata / "cursos" / "cursos_estruturados.jsonl"
+    if not arquivo.exists():
+        logger.warning("[ouro] Cursos estruturados ausentes: %s", arquivo)
+        return []
+    linhas = [l for l in arquivo.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [CursoEstruturado.model_validate_json(linha) for linha in linhas]
+
+
 def executar() -> None:
     """Constrói o índice híbrido (Vetorial + BM25) da Camada Ouro de forma atômica."""
     configurar_logging()
     inicio = time.perf_counter()
 
     chunks = carregar_chunks_prata(DIRETORIO_PRATA)
-    logger.info("[ouro] %d chunks carregados da Prata", len(chunks))
+    cursos = carregar_cursos_prata(DIRETORIO_PRATA)
+    logger.info("[ouro] %d chunks e %d cursos carregados da Prata", len(chunks), len(cursos))
 
     textos = [f"{c.titulo}\n{c.secao}\n{c.texto}" for c in chunks]
     embeddings = gerar_embeddings_lote(textos, modelo_nome=MODELO_EMBEDDING, batch_size=64)
@@ -55,6 +66,7 @@ def executar() -> None:
 
     with RepositorioOuroDuckDB(banco_tmp, dimensao=DIMENSAO_EMBEDDING, read_only=False) as repo:
         repo.inicializar_e_popular(chunks, embeddings)
+        repo.inicializar_e_popular_cursos(cursos)
 
     banco_tmp.replace(CAMINHO_BANCO_OURO)
     logger.info(
