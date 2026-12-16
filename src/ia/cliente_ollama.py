@@ -8,8 +8,8 @@ def gerar_resposta_ollama(
     base_url: str,
     modelo: str,
     cliente: httpx.Client,
-    temperatura: float = 0.3,
-    num_predict: int = 480,
+    temperatura: float = 0.1,
+    num_predict: int = 900,
     num_ctx: int = 2048,
 ) -> str:
     """Envia mensagens para a API /api/chat do Ollama e retorna o conteúdo da resposta."""
@@ -18,7 +18,13 @@ def gerar_resposta_ollama(
         "model": modelo,
         "messages": mensagens,
         "stream": False,
-        "options": {"temperature": temperatura, "num_predict": num_predict, "num_ctx": num_ctx},
+        "options": {
+            "temperature": temperatura,
+            "top_p": 0.85,
+            "repeat_penalty": 1.1,
+            "num_predict": num_predict,
+            "num_ctx": num_ctx,
+        },
     }
     resposta = cliente.post(url, json=payload)
     resposta.raise_for_status()
@@ -31,8 +37,8 @@ def gerar_resposta_ollama_stream(
     base_url: str,
     modelo: str,
     cliente: httpx.Client,
-    temperatura: float = 0.3,
-    num_predict: int = 480,
+    temperatura: float = 0.1,
+    num_predict: int = 900,
     num_ctx: int = 2048,
 ) -> Iterator[str]:
     """Faz streaming de tokens da API /api/chat do Ollama."""
@@ -41,7 +47,13 @@ def gerar_resposta_ollama_stream(
         "model": modelo,
         "messages": mensagens,
         "stream": True,
-        "options": {"temperature": temperatura, "num_predict": num_predict, "num_ctx": num_ctx},
+        "options": {
+            "temperature": temperatura,
+            "top_p": 0.85,
+            "repeat_penalty": 1.1,
+            "num_predict": num_predict,
+            "num_ctx": num_ctx,
+        },
     }
     with cliente.stream("POST", url, json=payload) as resposta:
         resposta.raise_for_status()
