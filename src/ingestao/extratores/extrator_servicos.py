@@ -23,6 +23,13 @@ FONTES_SERVICOS: dict[str, str] = {
     "projetos-prg": "https://prg.unifei.edu.br/projetos-prg/",
     "seguro": "https://prg.unifei.edu.br/seguro/",
     "softwares-institucionais": "https://prg.unifei.edu.br/softwares-institucionais/",
+    "restaurante-universitario": "https://prg.unifei.edu.br/restaurante-universitario/",
+    "colacao-oficial": "https://prg.unifei.edu.br/cra/colacao-de-grau-oficial/",
+    "colacao-extraordinaria": "https://prg.unifei.edu.br/cra/colacao-de-grau-extraordinaria/",
+    "diploma-1-via": "https://prg.unifei.edu.br/cra/1-via-de-diploma/",
+    "diploma-2-via": "https://prg.unifei.edu.br/cra/2a-via-diploma/",
+    "diploma-revalidacao": "https://prg.unifei.edu.br/cra/revalidacao-de-diploma/",
+    "pet": "https://prg.unifei.edu.br/pet/",
 }
 
 
