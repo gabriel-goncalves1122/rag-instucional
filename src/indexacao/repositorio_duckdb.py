@@ -1,33 +1,36 @@
 ﻿from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
-import unicodedata
 
 import duckdb
 
-from core.modelos import ChunkPrata, CursoEstruturado
+from core.modelos import ChunkPrata, CursoEstruturado, RegistroNotaCorte
+from indexacao.construtor_esquema_duckdb import (
+    popular_chunks_rag,
+    popular_cursos_snowflake,
+    popular_notas_corte,
+)
+from indexacao.consultas_duckdb import (
+    consultar_cursos_estruturados,
+    consultar_cursos_por_texto,
+    consultar_documentos_por_tema,
+    consultar_ranking_notas_corte,
+    executar_busca_hibrida,
+    executar_consulta_notas_corte,
+    listar_cursos_por_filtro,
+)
+from indexacao.modelos_ouro import NotaCorteConsulta, ResultadoBuscaOuro
 
-
-@dataclass(frozen=True)
-class ResultadoBuscaOuro:
-    """Resultado de busca híbrida na Camada Ouro."""
-
-    chunk_id: str
-    contexto: str
-    slug: str
-    tipo_conteudo: str
-    titulo: str
-    secao: str
-    campus: str
-    texto: str
-    url_fonte: str
-    score: float
+__all__ = [
+    "NotaCorteConsulta",
+    "RepositorioOuroDuckDB",
+    "ResultadoBuscaOuro",
+]
 
 
 class RepositorioOuroDuckDB:
-    """Repositório vetorial + FTS (BM25) em DuckDB para serving da Camada Ouro."""
+    """Casca OO (Context Manager) do repositório Constelação da Camada Ouro em DuckDB."""
 
     def __init__(self, caminho_banco: Path, dimensao: int = 384, read_only: bool = False) -> None:
         self._caminho_banco = caminho_banco
@@ -53,56 +56,16 @@ class RepositorioOuroDuckDB:
         return self._conn
 
     def inicializar_e_popular(self, chunks: list[ChunkPrata], embeddings: list[list[float]]) -> None:
-        """Recria a tabela chunks_ouro, insere os registros e constrói o índice FTS."""
-        self.conn.execute("DROP TABLE IF EXISTS chunks_ouro")
-        self.conn.execute(
-            f"""
-            CREATE TABLE chunks_ouro (
-                chunk_id VARCHAR PRIMARY KEY,
-                contexto VARCHAR NOT NULL,
-                slug VARCHAR NOT NULL,
-                tipo_conteudo VARCHAR NOT NULL,
-                titulo VARCHAR NOT NULL,
-                secao VARCHAR NOT NULL,
-                campus VARCHAR NOT NULL,
-                prioridade_fonte DOUBLE NOT NULL,
-                texto VARCHAR NOT NULL,
-                url_fonte VARCHAR NOT NULL,
-                hash_conteudo VARCHAR NOT NULL,
-                embedding FLOAT[{self._dimensao}] NOT NULL
-            )
-            """
-        )
-        registros = [
-            (
-                c.chunk_id,
-                c.contexto,
-                c.slug,
-                c.tipo_conteudo,
-                c.titulo,
-                c.secao,
-                c.campus,
-                c.prioridade_fonte,
-                c.texto,
-                str(c.url_fonte),
-                c.hash_conteudo,
-                emb,
-            )
-            for c, emb in zip(chunks, embeddings, strict=True)
-        ]
-        self.conn.executemany(
-            """
-            INSERT INTO chunks_ouro (
-                chunk_id, contexto, slug, tipo_conteudo, titulo, secao, campus,
-                prioridade_fonte, texto, url_fonte, hash_conteudo, embedding
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            registros,
-        )
-        self.conn.execute("INSTALL fts; LOAD fts;")
-        self.conn.execute(
-            "PRAGMA create_fts_index('chunks_ouro', 'chunk_id', 'titulo', 'secao', 'texto', overwrite=1)"
-        )
+        """Popula dim_campus, dim_documentos e fato_chunks_rag com índice FTS (BM25)."""
+        popular_chunks_rag(self.conn, chunks, embeddings, self._dimensao)
+
+    def inicializar_e_popular_cursos(self, cursos: list[CursoEstruturado]) -> None:
+        """Popula as dimensões Snowflake dim_unidades_academicas e dim_cursos."""
+        popular_cursos_snowflake(self.conn, cursos)
+
+    def inicializar_e_popular_notas_corte(self, registros: list[RegistroNotaCorte]) -> None:
+        """Popula dimensões de processo/modalidade e a tabela Fato fato_notas_corte."""
+        popular_notas_corte(self.conn, registros)
 
     def buscar_hibrido(
         self,
@@ -111,192 +74,112 @@ class RepositorioOuroDuckDB:
         top_k: int = 5,
         contexto: str | None = None,
         campus: str | None = None,
+        *,
+        diversificar_por_doc: bool = True,
     ) -> list[ResultadoBuscaOuro]:
-        """Executa busca híbrida (Vetorial + BM25 via RRF ponderado) com filtros opcionais."""
-        self.conn.execute("LOAD fts;")
-
-        condicoes: list[str] = []
-        params_filtro: list[object] = []
-        if contexto:
-            condicoes.append("contexto = ?")
-            params_filtro.append(contexto)
-        if campus:
-            condicoes.append("(campus = ? OR campus = 'geral')")
-            params_filtro.append(campus)
-
-        where_vet = f"WHERE {' AND '.join(condicoes)}" if condicoes else ""
-        and_fts = f"AND {' AND '.join(condicoes)}" if condicoes else ""
-
-        sql = f"""
-        WITH vetorial AS (
-            SELECT
-                chunk_id,
-                ROW_NUMBER() OVER (ORDER BY array_cosine_similarity(embedding, ?::FLOAT[{self._dimensao}]) DESC) AS rank_vet
-            FROM chunks_ouro
-            {where_vet}
-            LIMIT 30
-        ),
-        textual AS (
-            SELECT
-                chunk_id,
-                ROW_NUMBER() OVER (ORDER BY score DESC) AS rank_fts
-            FROM (
-                SELECT chunk_id, contexto, campus, fts_main_chunks_ouro.match_bm25(chunk_id, ?) AS score
-                FROM chunks_ouro
-            )
-            WHERE score IS NOT NULL {and_fts}
-            LIMIT 30
-        ),
-        rrf AS (
-            SELECT
-                COALESCE(v.chunk_id, t.chunk_id) AS chunk_id,
-                COALESCE(1.0 / (60.0 + v.rank_vet), 0.0) + COALESCE(1.0 / (60.0 + t.rank_fts), 0.0) AS rrf_score
-            FROM vetorial v
-            FULL OUTER JOIN textual t ON v.chunk_id = t.chunk_id
+        """Executa busca híbrida (Vetorial + BM25 via RRF ponderado)."""
+        return executar_busca_hibrida(
+            self.conn,
+            consulta,
+            embedding_consulta,
+            self._dimensao,
+            top_k=top_k,
+            contexto=contexto,
+            campus=campus,
+            diversificar_por_doc=diversificar_por_doc,
         )
-        SELECT
-            c.chunk_id, c.contexto, c.slug, c.tipo_conteudo, c.titulo, c.secao, c.campus,
-            c.texto, c.url_fonte, (r.rrf_score * c.prioridade_fonte) AS score_final
-        FROM rrf r
-        JOIN chunks_ouro c ON c.chunk_id = r.chunk_id
-        ORDER BY score_final DESC
-        LIMIT ?
-        """
-        params = [embedding_consulta, *params_filtro, consulta, *params_filtro, top_k]
-        rows = self.conn.execute(sql, params).fetchall()
-        return [
-            ResultadoBuscaOuro(
-                chunk_id=row[0],
-                contexto=row[1],
-                slug=row[2],
-                tipo_conteudo=row[3],
-                titulo=row[4],
-                secao=row[5],
-                campus=row[6],
-                texto=row[7],
-                url_fonte=row[8],
-                score=float(row[9]),
-            )
-            for row in rows
-        ]
 
-    def inicializar_e_popular_cursos(self, cursos: list[CursoEstruturado]) -> None:
-        """Cria e popula a tabela estruturada cursos_ouro no DuckDB."""
-        self.conn.execute("DROP TABLE IF EXISTS cursos_ouro")
-        self.conn.execute(
-            """
-            CREATE TABLE cursos_ouro (
-                slug VARCHAR PRIMARY KEY,
-                nome VARCHAR NOT NULL,
-                campus VARCHAR NOT NULL,
-                unidade_academica VARCHAR NOT NULL,
-                coordenador VARCHAR NOT NULL,
-                duracao VARCHAR NOT NULL,
-                turno VARCHAR NOT NULL,
-                email VARCHAR NOT NULL,
-                url_curso VARCHAR NOT NULL,
-                url_ppc_sigaa VARCHAR NOT NULL,
-                url_emec VARCHAR NOT NULL
-            )
-            """
+    def listar_cursos(
+        self,
+        *,
+        campus: str | None = None,
+        area_ou_unidade: str | None = None,
+        turno: str | None = None,
+    ) -> list[CursoEstruturado]:
+        """Lista cursos filtrados por campus, área/unidade acadêmica ou turno."""
+        return listar_cursos_por_filtro(
+            self.conn,
+            campus=campus,
+            area_ou_unidade=area_ou_unidade,
+            turno=turno,
         )
-        if not cursos:
-            return
-        registros = [
-            (
-                c.slug,
-                c.nome,
-                c.campus,
-                c.unidade_academica,
-                c.coordenador,
-                c.duracao,
-                c.turno,
-                c.email,
-                str(c.url_curso),
-                c.url_ppc_sigaa,
-                c.url_emec,
-            )
-            for c in cursos
-        ]
-        self.conn.executemany(
-            """
-            INSERT INTO cursos_ouro VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            registros,
+
+    def consultar_ranking_notas_corte(
+        self,
+        *,
+        ano: int | None = None,
+        campus: str | None = None,
+        modalidade: str = "AC",
+        ordenar_por: str = "nota_corte",
+        ordem_desc: bool = True,
+        nota_maxima: float | None = None,
+        limite: int = 10,
+    ) -> list[NotaCorteConsulta]:
+        """Consulta comparativa de notas de corte e concorrência."""
+        return consultar_ranking_notas_corte(
+            self.conn,
+            ano=ano,
+            campus=campus,
+            modalidade=modalidade,
+            ordenar_por=ordenar_por,
+            ordem_desc=ordem_desc,
+            nota_maxima=nota_maxima,
+            limite=limite,
+        )
+
+    def consultar_documentos(
+        self,
+        termo: str,
+        *,
+        contexto: str | None = None,
+        ano: int | None = None,
+        limite: int = 8,
+    ) -> list[dict[str, object]]:
+        """Consulta metadados e links de documentos oficiais em dim_documentos."""
+        return consultar_documentos_por_tema(
+            self.conn,
+            termo,
+            contexto=contexto,
+            ano=ano,
+            limite=limite,
         )
 
     def buscar_cursos(self, nome_ou_termo: str, campus: str | None = None) -> list[CursoEstruturado]:
-        """Consulta cursos estruturados por nome/área e campus opcional."""
-        termo = f"%{nome_ou_termo.strip().lower()}%"
-        sql = """
-        SELECT slug, nome, campus, unidade_academica, coordenador, duracao, turno, email,
-               url_curso, url_ppc_sigaa, url_emec
-        FROM cursos_ouro
-        WHERE lower(nome) LIKE ?
-        """
-        params: list[object] = [termo]
-        if campus:
-            sql += " AND lower(campus) = ?"
-            params.append(campus.strip().lower())
-        sql += " ORDER BY nome, campus"
-        rows = self.conn.execute(sql, params).fetchall()
-        return [
-            CursoEstruturado(
-                slug=r[0],
-                nome=r[1],
-                campus=r[2],
-                unidade_academica=r[3],
-                coordenador=r[4],
-                duracao=r[5],
-                turno=r[6],
-                email=r[7],
-                url_curso=r[8],
-                url_ppc_sigaa=r[9],
-                url_emec=r[10],
-            )
-            for r in rows
-        ]
+        """Consulta cursos estruturados em dim_cursos + dim_unidades_academicas."""
+        return consultar_cursos_estruturados(self.conn, nome_ou_termo, campus=campus)
 
-    def buscar_cursos_por_texto(self, consulta: str, campus: str | None = None) -> list[CursoEstruturado]:
-        """Encontra cursos cujo nome aparece na consulta do usuário (sem acentos)."""
-        existe = self.conn.execute(
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'cursos_ouro'"
-        ).fetchone()[0]
-        if not existe:
-            return []
-
-        norm_consulta = (
-            unicodedata.normalize("NFKD", consulta).encode("ascii", "ignore").decode("ascii").lower()
+    def buscar_cursos_por_texto(
+        self,
+        consulta: str,
+        campus: str | None = None,
+        *,
+        incluir_cops: bool = False,
+    ) -> list[CursoEstruturado]:
+        """Encontra cursos cujo nome aparece na consulta do usuário."""
+        return consultar_cursos_por_texto(
+            self.conn,
+            consulta,
+            campus=campus,
+            incluir_cops=incluir_cops,
         )
-        sql = (
-            "SELECT slug, nome, campus, unidade_academica, coordenador, duracao, turno, email, "
-            "url_curso, url_ppc_sigaa, url_emec FROM cursos_ouro"
-        )
-        params: list[object] = []
-        if campus:
-            sql += " WHERE lower(campus) = ?"
-            params.append(campus.strip().lower())
-        rows = self.conn.execute(sql, params).fetchall()
 
-        encontrados: list[CursoEstruturado] = []
-        for r in rows:
-            nome_norm = (
-                unicodedata.normalize("NFKD", r[1]).encode("ascii", "ignore").decode("ascii").lower()
-            )
-            if nome_norm in norm_consulta:
-                encontrados.append(
-                    CursoEstruturado(
-                        slug=r[0],
-                        nome=r[1],
-                        campus=r[2],
-                        unidade_academica=r[3],
-                        coordenador=r[4],
-                        duracao=r[5],
-                        turno=r[6],
-                        email=r[7],
-                        url_curso=r[8],
-                        url_ppc_sigaa=r[9],
-                        url_emec=r[10],
-                    )
-                )
-        return encontrados[:3]
+    def consultar_notas_corte(
+        self,
+        curso: str,
+        *,
+        ano: int | None = None,
+        processo: str | None = None,
+        modalidade: str | None = None,
+        campus: str | None = None,
+        limite: int = 30,
+    ) -> list[NotaCorteConsulta]:
+        """Consulta métricas exatas de notas de corte e concorrência na Constelação."""
+        return executar_consulta_notas_corte(
+            self.conn,
+            curso,
+            ano=ano,
+            processo=processo,
+            modalidade=modalidade,
+            campus=campus,
+            limite=limite,
+        )
