@@ -80,6 +80,18 @@ class _ColetorLinks(HTMLParser):
             self._texto_atual = []
 
 
+def _eh_pagina_login(conteudo: bytes) -> bool:
+    """Detecta telas de login (ex.: Google Drive) retornadas como HTML em links restritos."""
+    amostra = conteudo[:8192].decode("utf-8", errors="ignore").lower()
+    marcadores = (
+        "sign in - google accounts",
+        "sign in to continue to google drive",
+        "fazer login para continuar",
+        "accounts.google.com/v3/signin",
+    )
+    return any(m in amostra for m in marcadores)
+
+
 def extrair_links_documentos_filtrados(html: str) -> dict[str, str]:
     """Extrai links de documentos estáticos de um HTML, excluindo resultados/provas/gabaritos."""
     parser = _ColetorLinks()
@@ -94,7 +106,9 @@ def extrair_links_documentos_filtrados(html: str) -> dict[str, str]:
             continue
 
         url_lower = url_limpa.lower()
-        eh_documento = any(dom in url_lower for dom in _DOMINIOS_DOCUMENTOS) or url_lower.endswith((".pdf", ".docx"))
+        if "accounts.google.com" in url_lower:
+            continue
+        eh_documento = any(dom in url_lower for dom in _DOMINIOS_DOCUMENTOS) or url_lower.endswith((".pdf", ".docx", ".doc"))
         if not eh_documento:
             continue
 
@@ -132,8 +146,10 @@ def detectar_extensao(content_disposition: str | None, content_type: str | None)
         ct = content_type.lower()
         if "pdf" in ct:
             return ".pdf"
-        if "wordprocessingml" in ct or "msword" in ct:
+        if "wordprocessingml" in ct:
             return ".docx"
+        if "msword" in ct:
+            return ".doc"
         if "html" in ct:
             return ".html"
         if "text/plain" in ct:
@@ -199,6 +215,10 @@ async def salvar_documentos_bronze(
             continue
 
         ext = detectar_extensao(resp.headers.get("content-disposition"), resp.headers.get("content-type"))
+        if ext == ".html" and _eh_pagina_login(resp.content):
+            logger.warning("[%s_arquivos] Ignorando tela de login/autenticação para %s (%s)", contexto, slug, url)
+            falhas += 1
+            continue
         arquivo_destino = diretorio_saida / f"{contexto}_doc__{slug}{ext}"
         escrever_atomico_bytes(arquivo_destino, resp.content)
 
