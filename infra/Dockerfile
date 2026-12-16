@@ -14,6 +14,7 @@ RUN uv sync --frozen --no-dev && \
     uv run --no-sync python -c "import duckdb; c = duckdb.connect(); c.execute('INSTALL fts; LOAD fts;')" --no-install-project
 
 COPY src ./src
+COPY infra/certs ./infra/certs
 
 RUN uv sync --frozen --no-dev && \
     uv run --no-sync python -c "import duckdb; c = duckdb.connect(); c.execute('INSTALL fts; LOAD fts;')"
