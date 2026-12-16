@@ -1,9 +1,11 @@
 ﻿from processamento.limpeza_documentos import (
     detectar_formato_por_magic_bytes,
     eh_conteudo_valido,
+    extrair_ano_vigencia,
     limpar_texto_documento,
     remover_cabecalhos_rodapes_repetidos,
     resolver_titulo_documento,
+    segmentar_por_estrutura_normativa,
 )
 
 
@@ -24,6 +26,18 @@ def test_eh_conteudo_valido_filtra_curtos_login_e_tabelas_numericas() -> None:
 def test_resolver_titulo_documento() -> None:
     assert resolver_titulo_documento("rbo6ji0xalanpmq") == "Norma Disciplinar do Corpo Discente"
     assert resolver_titulo_documento("edital-no-47-2026-unifei") == "Edital No 47 2026 Unifei"
+    titulo_cal = resolver_titulo_documento(
+        "acesse-09edfd",
+        "06/11/2026\nMINISTÉRIO DA EDUCAÇÃO\n# [Calendário Didático da Graduação - 2027]\nJaneiro",
+    )
+    assert titulo_cal == "Calendário Didático da Graduação - 2027"
+
+    titulo_in = resolver_titulo_documento(
+        "instrucao-normativa-a1d755",
+        "INSTRUÇÃO NORMATIVA PRG Nº 07,\nDE 03 DE DEZEMBRO DE 2025\nEstabelece\nas orientações\npara o desligamento de curso.",
+    )
+    assert titulo_in.startswith("INSTRUÇÃO NORMATIVA PRG Nº 07 — Estabelece as orientações")
+    assert "desligamento" in titulo_in.lower()
 
 
 def test_limpar_texto_documento_junta_hifenizacao() -> None:
@@ -41,3 +55,15 @@ def test_remover_cabecalhos_rodapes_repetidos() -> None:
     limpas = remover_cabecalhos_rodapes_repetidos(paginas)
     assert all("MINISTÉRIO DA EDUCAÇÃO" not in p for p in limpas)
     assert "Conteúdo página 1" in limpas[0]
+
+
+def test_extrair_ano_vigencia_e_segmentacao_normativa() -> None:
+    assert extrair_ano_vigencia("resolucao-cepead-no-17-de-29-de-dezembro-de-2025", "Norma") == 2025
+    texto = (
+        "CAPÍTULO I\n"
+        "DAS DISPOSIÇÕES GERAIS\n"
+        + "\n".join(f"Art. {i}º Regra número {i} da graduação da UNIFEI com texto explicativo." for i in range(1, 25))
+    )
+    segmentos = segmentar_por_estrutura_normativa(texto, max_chars=300, overlap=30)
+    assert len(segmentos) > 1
+    assert segmentos[0][0].startswith("CAPÍTULO I")
