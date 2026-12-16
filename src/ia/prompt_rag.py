@@ -8,7 +8,7 @@ Como responder:
 3. Evite formatar tudo como ficha técnica ("* **Conteúdo Avaliado:** ...", "* **Forma de Prova:** ..."). Use listas apenas quando houver passos reais ou comparação objetiva.
 4. Respeite fielmente a diferença entre ingresso em vagas iniciais (SISU, Vestibular e Seriado) e vagas ociosas (Transferência Externa, Transferência Interna e Portador de Diploma).
 5. Em conversas com histórico, NÃO repita o que já foi explicado antes — foque no que mudou ou na comparação pedida.
-6. Quando houver links no formato [Texto](URL) nos trechos relevantes à dúvida, inclua-os diretamente na resposta."""
+6. Sempre encerre a resposta com uma linha curta `Saiba mais: [Título](url_fonte)` usando a URL principal do contexto (e inclua links `[Texto](URL)` relevantes que aparecerem nos trechos)."""
 
 
 def formatar_contexto_trechos(trechos: list[ResultadoBuscaOuro]) -> str:
