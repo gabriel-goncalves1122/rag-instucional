@@ -5,6 +5,7 @@ import httpx
 
 from core.config import DIRETORIO_BRONZE
 from core.logging_config import configurar_logging
+from ingestao.comum.cliente_http import criar_contexto_ssl_unifei
 from ingestao.extratores.extrator_cops import extrair_cops_para_bronze
 from ingestao.extratores.extrator_cursos import extrair_cursos_para_bronze
 from ingestao.extratores.extrator_documentos import extrair_documentos_para_bronze
@@ -21,7 +22,7 @@ async def executar_async() -> None:
     configurar_logging()
     inicio = time.perf_counter()
 
-    async with httpx.AsyncClient(timeout=30.0) as cliente:
+    async with httpx.AsyncClient(timeout=30.0, verify=criar_contexto_ssl_unifei()) as cliente:
         resultados = await asyncio.gather(
             extrair_faqs_para_bronze(diretorio_saida=DIRETORIO_BRONZE / "faqs", cliente=cliente),
             extrair_cursos_para_bronze(diretorio_saida=DIRETORIO_BRONZE / "cursos", cliente=cliente),
