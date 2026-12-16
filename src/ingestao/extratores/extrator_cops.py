@@ -17,6 +17,7 @@ FONTES_COPS: dict[str, str] = {
     "seriado-2026-2028": "https://prg.unifei.edu.br/cops/seriado/trienio-2026-2028/etapas/",
     "transferencia-2027-1": "https://prg.unifei.edu.br/cops/transferencia-2027-1/",
     "candidato-vaga-nota-de-corte": "https://prg.unifei.edu.br/cops/candidato-vaga-nota-de-corte/",
+    "candidato-vaga-nota-de-corte-anos-anteriores": "https://prg.unifei.edu.br/cops/candidato-vaga-e-nota-de-corte-anos-anteriores/",
 }
 
 
