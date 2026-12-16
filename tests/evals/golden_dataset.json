@@ -1,110 +1,281 @@
 [
   {
+    "categoria": "faqs",
     "pergunta": "Existe trote na UNIFEI?",
     "url_esperada": "https://prg.unifei.edu.br/faq_ingressantes/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "A UNIFEI possui moradia estudantil?",
     "url_esperada": "https://prg.unifei.edu.br/faq_ingressantes/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "Como acessar o Wi-Fi EDUROAM no campus?",
     "url_esperada": "https://prg.unifei.edu.br/faq_ingressantes/"
   },
   {
-    "pergunta": "Como funciona o Restaurante Universitário (RU)?",
-    "url_esperada": "https://prg.unifei.edu.br/faq_ingressantes/"
+    "categoria": "faqs",
+    "pergunta": "Como funciona o bandejão na UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/restaurante-universitario/",
+    "urls_aceitas": [
+      "https://prg.unifei.edu.br/restaurante-universitario/",
+      "https://prg.unifei.edu.br/faq_ingressantes/"
+    ]
   },
   {
+    "categoria": "faqs",
     "pergunta": "Como faço a matrícula digital para ingressantes?",
     "url_esperada": "https://prg.unifei.edu.br/faq-documentacao-para-matricula/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "Posso entregar os documentos de matrícula presencialmente?",
     "url_esperada": "https://prg.unifei.edu.br/faq-documentacao-para-matricula/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "Posso fazer matrícula usando certificado do ENCCEJA?",
     "url_esperada": "https://prg.unifei.edu.br/faq-documentacao-para-matricula/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "Como funciona a Lista de Espera do SISU na UNIFEI?",
     "url_esperada": "https://prg.unifei.edu.br/faq-sisu/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "Quais edições do ENEM são aceitas no SISU da UNIFEI?",
     "url_esperada": "https://prg.unifei.edu.br/faq-sisu/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "Como funciona a comissão de heteroidentificação?",
     "url_esperada": "https://prg.unifei.edu.br/faq_heteroidentificacao/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "Quais documentos são exigidos na análise de renda para cotas?",
     "url_esperada": "https://prg.unifei.edu.br/faq_comprovacao_renda/"
   },
   {
+    "categoria": "faqs",
     "pergunta": "Quem pode concorrer às cotas LB_PCD e LI_PCD?",
     "url_esperada": "https://prg.unifei.edu.br/faq_pessoas_com_deficiencia/"
   },
   {
+    "categoria": "tutoriais",
     "pergunta": "Como fazer o primeiro cadastro no SIGAA?",
     "url_esperada": "https://prg.unifei.edu.br/tutoriais-unifei/cadastro-no-sigaa/"
   },
   {
+    "categoria": "tutoriais",
     "pergunta": "Como se cadastrar no SIGAA pelo celular?",
     "url_esperada": "https://prg.unifei.edu.br/tutoriais-unifei/cadastro-no-sigaa-pelo-celular/"
   },
   {
+    "categoria": "tutoriais",
     "pergunta": "Como ter acesso ao e-mail institucional da UNIFEI?",
     "url_esperada": "https://prg.unifei.edu.br/tutoriais-unifei/acesso-ao-email-institucional/"
   },
   {
+    "categoria": "tutoriais",
+    "pergunta": "Como veteranos fazem matrícula pelo SIGAA?",
+    "url_esperada": "https://prg.unifei.edu.br/tutoriais-unifei/matricula-veteranos/"
+  },
+  {
+    "categoria": "servicos",
     "pergunta": "Como solicitar trancamento ou suspensão do semestre?",
     "url_esperada": "https://prg.unifei.edu.br/cra/"
   },
   {
+    "categoria": "servicos",
     "pergunta": "Quantos semestres posso trancar na graduação?",
     "url_esperada": "https://prg.unifei.edu.br/cra/suspensao-do-programa-de-graduacao/"
   },
   {
+    "categoria": "servicos",
     "pergunta": "Como funciona o ajuste de matrícula em disciplinas?",
     "url_esperada": "https://prg.unifei.edu.br/cpaa/ajuste-de-matricula/"
   },
   {
+    "categoria": "servicos",
     "pergunta": "Como solicitar regime de exercícios domiciliares ou tratamento excepcional?",
     "url_esperada": "https://prg.unifei.edu.br/regime-de-exercicios-domiciliares/"
   },
   {
+    "categoria": "servicos",
     "pergunta": "Como formalizar o Termo de Compromisso de Estágio em Itajubá?",
     "url_esperada": "https://prg.unifei.edu.br/cceae/estagios/"
   },
   {
+    "categoria": "servicos",
     "pergunta": "Os alunos da UNIFEI têm seguro de vida gratuito?",
     "url_esperada": "https://prg.unifei.edu.br/seguro/"
   },
   {
-    "pergunta": "Onde encontro o curso de Inteligência Artificial em Pouso Alegre?",
-    "url_esperada": "https://prg.unifei.edu.br/cursos/inteligencia-artificial-pouso-alegre/"
+    "categoria": "servicos",
+    "pergunta": "Como funciona a colação de grau oficial na UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/cra/colacao-de-grau-oficial/"
   },
   {
-    "pergunta": "Como funciona o curso de Engenharia de Computação na UNIFEI?",
-    "url_esperada": "https://prg.unifei.edu.br/cursos/engenharia-de-computacao/"
+    "categoria": "servicos",
+    "pergunta": "Quando posso pedir colação de grau extraordinária?",
+    "url_esperada": "https://prg.unifei.edu.br/cra/colacao-de-grau-extraordinaria/"
   },
   {
+    "categoria": "servicos",
+    "pergunta": "Como solicitar a 1ª via do diploma de graduação?",
+    "url_esperada": "https://prg.unifei.edu.br/cra/1-via-de-diploma/"
+  },
+  {
+    "categoria": "servicos",
+    "pergunta": "Como pedir segunda via do diploma ou revalidação de diploma estrangeiro?",
+    "url_esperada": "https://prg.unifei.edu.br/cra/2a-via-diploma/",
+    "urls_aceitas": [
+      "https://prg.unifei.edu.br/cra/2a-via-diploma/",
+      "https://prg.unifei.edu.br/cra/revalidacao-de-diploma/"
+    ]
+  },
+  {
+    "categoria": "normas",
+    "pergunta": "O que diz a Norma de Graduação da UNIFEI sobre projetos pedagógicos?",
+    "url_esperada": "https://atosnormativos.unifei.edu.br/sem-categoria/resolucao-cepead-no-17-de-29-de-dezembro-de-2025/"
+  },
+  {
+    "categoria": "normas",
+    "pergunta": "Quais são as penalidades e regras da Norma Disciplinar do Corpo Discente?",
+    "url_esperada": "https://owncloud.unifei.edu.br/index.php/s/RBO6Ji0xALAnpMQ"
+  },
+  {
+    "categoria": "normas",
+    "pergunta": "Como funciona a curricularização da extensão na Resolução CEPEAd 66/2020?",
+    "url_esperada": "https://atosnormativos.unifei.edu.br/todas/resolucao-cepead-no-66-2020-de-16-de-junho-de-2020/"
+  },
+  {
+    "categoria": "normas",
+    "pergunta": "Quais as regras de monitoria acadêmica remunerada e voluntária?",
+    "url_esperada": "https://owncloud.unifei.edu.br/index.php/s/sd07zTWMm7f8xED"
+  },
+  {
+    "categoria": "normas",
+    "pergunta": "O que prevê a instrução normativa de desligamento de curso?",
+    "url_esperada": "https://drive.google.com/file/d/19MMRTHItMAKgBZpcv-pNCoy90sN66zT5/view?usp=sharing",
+    "urls_aceitas": [
+      "https://drive.google.com/file/d/19MMRTHItMAKgBZpcv-pNCoy90sN66zT5/view?usp=sharing",
+      "https://prg.unifei.edu.br/desligamento/"
+    ]
+  },
+  {
+    "categoria": "normas",
+    "pergunta": "O que diz a Norma dos Processos Seletivos da UNIFEI?",
+    "url_esperada": "https://owncloud.unifei.edu.br/index.php/s/s2dE1ewR00TdkHN"
+  },
+  {
+    "categoria": "calendarios",
+    "pergunta": "Quais são as datas do Calendário Didático da Graduação 2026?",
+    "url_esperada": "https://drive.google.com/file/d/1XV4Gx83dTTm4QJWCjAIUNn-syZDUGXE9/view?usp=sharing"
+  },
+  {
+    "categoria": "calendarios",
+    "pergunta": "Já existe Calendário Didático da Graduação para 2027?",
+    "url_esperada": "https://drive.google.com/file/d/14tqTVlclrFb7A45JVMoM5zXn_IX7YvD2/view?usp=sharing"
+  },
+  {
+    "categoria": "calendarios",
+    "pergunta": "Onde consulto os calendários didáticos e administrativos oficiais da UNIFEI?",
+    "url_esperada": "https://unifei.edu.br/institucional/calendarios/",
+    "urls_aceitas": [
+      "https://unifei.edu.br/institucional/calendarios/",
+      "https://drive.google.com/file/d/1KFkrzd3CE0bsXLeciXRUXh88vNGqjJfI/view?usp=sharing"
+    ]
+  },
+  {
+    "categoria": "cops",
     "pergunta": "O que é o Seriado da UNIFEI?",
     "url_esperada": "https://prg.unifei.edu.br/cops/seriado/"
   },
   {
+    "categoria": "cops",
+    "pergunta": "Como funciona o Vestibular 2027 da UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/cops/vestibular-2027/"
+  },
+  {
+    "categoria": "cops",
+    "pergunta": "Quais são as regras de Transferência Externa e Interna 2027.1?",
+    "url_esperada": "https://prg.unifei.edu.br/cops/transferencia-2027-1/"
+  },
+  {
+    "categoria": "cops",
+    "pergunta": "Qual foi a nota de corte de Ciência da Computação no SISU 2026 em Itajubá?",
+    "url_esperada": "https://drive.unifei.edu.br/index.php/s/69eDfwuT8dEej7v",
+    "urls_aceitas": [
+      "https://drive.unifei.edu.br/index.php/s/69eDfwuT8dEej7v",
+      "https://prg.unifei.edu.br/cops/candidato-vaga-nota-de-corte/"
+    ]
+  },
+  {
+    "categoria": "cops",
+    "pergunta": "Como funciona o SISU 2027 na UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/cops/sisu-2027/"
+  },
+  {
+    "categoria": "cursos",
+    "pergunta": "Onde encontro o curso de Inteligência Artificial em Pouso Alegre?",
+    "url_esperada": "https://prg.unifei.edu.br/cursos/inteligencia-artificial-pouso-alegre/"
+  },
+  {
+    "categoria": "cursos",
+    "pergunta": "Como funciona o curso de Engenharia de Computação na UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/cursos/engenharia-de-computacao/"
+  },
+  {
+    "categoria": "cursos",
     "pergunta": "Qual o e-mail da coordenação de Ciência da Computação em Itajubá?",
     "url_esperada": "https://prg.unifei.edu.br/cursos/ciencia-da-computacao/"
   },
   {
+    "categoria": "cursos",
     "pergunta": "Qual a duração do curso de Engenharia de Software em Pouso Alegre?",
     "url_esperada": "https://prg.unifei.edu.br/cursos/engenharia-de-software-pouso-alegre/"
   },
   {
+    "categoria": "cursos",
     "pergunta": "Como funciona o curso de Física Licenciatura EaD?",
     "url_esperada": "https://prg.unifei.edu.br/cursos/fisica-licenciatura-ead/"
+  },
+  {
+    "categoria": "institucional",
+    "pergunta": "Como entrar em contato com o registro acadêmico em Itabira (DEG/CRAI)?",
+    "url_esperada": "https://prg.unifei.edu.br/deg/crai/",
+    "urls_aceitas": [
+      "https://prg.unifei.edu.br/deg/crai/",
+      "https://prg.unifei.edu.br/deg/",
+      "https://prg.unifei.edu.br/deg/caai/"
+    ]
+  },
+  {
+    "categoria": "institucional",
+    "pergunta": "O que faz a PRAPE na UNIFEI sobre apoio à permanência estudantil?",
+    "url_esperada": "https://prape.unifei.edu.br/assistencia-prioritaria",
+    "urls_aceitas": [
+      "https://prape.unifei.edu.br/assistencia-prioritaria",
+      "https://prape.unifei.edu.br/"
+    ]
+  },
+  {
+    "categoria": "institucional",
+    "pergunta": "Como funciona o Programa de Educação Tutorial PET na UNIFEI?",
+    "url_esperada": "https://prg.unifei.edu.br/pet/"
+  },
+  {
+    "categoria": "institucional",
+    "pergunta": "Qual é o setor da PRG responsável pela qualidade de ensino (DGQE)?",
+    "url_esperada": "https://prg.unifei.edu.br/dgqe/"
+  },
+  {
+    "categoria": "institucional",
+    "pergunta": "Como entrar em contato com a CPAA de Itajubá?",
+    "url_esperada": "https://prg.unifei.edu.br/cpaa/"
   }
 ]
