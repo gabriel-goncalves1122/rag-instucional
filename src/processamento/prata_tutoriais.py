@@ -1,5 +1,6 @@
 ﻿import hashlib
 from io import BytesIO
+import json
 import logging
 from pathlib import Path
 import time
@@ -13,7 +14,7 @@ from rapidocr_onnxruntime import RapidOCR
 from core.config import VERSAO_PARSER_DOCS
 from ingestao.comum.escritor_bronze import carregar_proveniencia, escrever_atomico_texto
 from core.modelos import ChunkPrata, MetadadosBronze
-from processamento.limpeza_html import extrair_titulo_pagina, segmentar_texto
+from processamento.limpeza_html import extrair_titulo_pagina, inferir_prioridade_fonte, segmentar_texto
 
 logger = logging.getLogger(__name__)
 
@@ -57,12 +58,31 @@ def _ocr_imagem_bytes(motor: RapidOCR, conteudo: bytes) -> str:
     return "\n".join(linhas)
 
 
+def _carregar_cache_tutoriais(
+    destino: Path,
+    manifesto_path: Path,
+) -> tuple[dict[str, dict[str, str]], dict[str, list[ChunkPrata]]]:
+    if not destino.exists() or not manifesto_path.exists():
+        return {}, {}
+    try:
+        manifesto = json.loads(manifesto_path.read_text(encoding="utf-8"))
+        por_slug: dict[str, list[ChunkPrata]] = {}
+        for linha in destino.read_text(encoding="utf-8").splitlines():
+            if not linha.strip():
+                continue
+            chunk = ChunkPrata.model_validate_json(linha)
+            por_slug.setdefault(chunk.slug, []).append(chunk)
+        return manifesto, por_slug
+    except Exception:
+        return {}, {}
+
+
 def processar_tutoriais_para_prata(
     diretorio_bronze: Path,
     diretorio_prata: Path,
     cliente: httpx.Client | None = None,
 ) -> list[ChunkPrata]:
-    """Extrai texto via OCR dos slides PNG dos tutoriais e salva chunks_tutoriais.jsonl."""
+    """Extrai texto via OCR dos slides PNG dos tutoriais (com cache incremental por SHA-256)."""
     inicio = time.perf_counter()
     prov_file = diretorio_bronze / "tutoriais" / "tutoriais__proveniencia.json"
     if not prov_file.exists():
@@ -73,13 +93,26 @@ def processar_tutoriais_para_prata(
     if not ultimos:
         return []
 
-    motor = RapidOCR()
+    destino = diretorio_prata / "tutoriais" / "chunks_tutoriais.jsonl"
+    manifesto_path = diretorio_prata / "tutoriais" / ".manifesto_tutoriais.json"
+    manifesto_ant, cache_por_slug = _carregar_cache_tutoriais(destino, manifesto_path)
+    novo_manifesto: dict[str, dict[str, str]] = {}
+
+    motor: RapidOCR | None = None
     chunks: list[ChunkPrata] = []
+    reaproveitados = 0
     cliente_proprio = cliente is None
     http = cliente or httpx.Client(timeout=15.0)
 
     try:
         for slug, meta in ultimos.items():
+            assinatura = {"sha256": meta.sha256, "versao_parser": VERSAO_PARSER_DOCS}
+            if manifesto_ant.get(slug) == assinatura and cache_por_slug.get(slug):
+                chunks.extend(cache_por_slug[slug])
+                novo_manifesto[slug] = assinatura
+                reaproveitados += 1
+                continue
+
             caminho = Path(meta.caminho_html)
             if not caminho.exists():
                 continue
@@ -89,6 +122,7 @@ def processar_tutoriais_para_prata(
             if not urls_slides:
                 continue
 
+            motor = motor or RapidOCR()
             logger.info("[prata:tutoriais] Processando %s (%d slides)...", slug, len(urls_slides))
 
             textos_slides: list[str] = []
@@ -106,6 +140,8 @@ def processar_tutoriais_para_prata(
             if not texto_completo:
                 continue
 
+            novo_manifesto[slug] = assinatura
+            prioridade = inferir_prioridade_fonte("tutoriais", "tutorial_ocr")
             for idx_chunk, trecho in enumerate(segmentar_texto(texto_completo), start=1):
                 chunks.append(
                     ChunkPrata(
@@ -116,7 +152,7 @@ def processar_tutoriais_para_prata(
                         titulo=titulo,
                         secao=f"Passo a passo (Parte {idx_chunk})",
                         campus="geral",
-                        prioridade_fonte=1.20,
+                        prioridade_fonte=prioridade,
                         texto=trecho,
                         url_fonte=meta.url,
                         links_referenciados=[],
@@ -128,16 +164,17 @@ def processar_tutoriais_para_prata(
         if cliente_proprio:
             http.close()
 
-    destino = diretorio_prata / "tutoriais" / "chunks_tutoriais.jsonl"
     destino.parent.mkdir(parents=True, exist_ok=True)
     conteudo = "\n".join(c.model_dump_json() for c in chunks)
     if conteudo:
         conteudo += "\n"
     escrever_atomico_texto(destino, conteudo)
+    escrever_atomico_texto(manifesto_path, json.dumps(novo_manifesto, ensure_ascii=False, indent=2))
 
     logger.info(
-        "[prata:tutoriais] %d tutoriais -> %d chunks OCR (%.2fs) -> %s",
+        "[prata:tutoriais] %d tutoriais (%d em cache) -> %d chunks OCR (%.2fs) -> %s",
         len(ultimos),
+        reaproveitados,
         len(chunks),
         time.perf_counter() - inicio,
         destino,
