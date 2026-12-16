@@ -8,13 +8,14 @@ from bs4 import BeautifulSoup
 from core.config import VERSAO_PARSER_HTML
 from ingestao.comum.escritor_bronze import carregar_proveniencia, escrever_atomico_texto
 from core.modelos import ChunkPrata, MetadadosBronze
+from processamento.limpeza_documentos import extrair_ano_vigencia
 from processamento.limpeza_html import (
     extrair_acordeoes_elementor,
     extrair_texto_principal,
     extrair_titulo_pagina,
     inferir_campus,
     inferir_prioridade_fonte,
-    segmentar_texto,
+    segmentar_por_secoes,
 )
 
 logger = logging.getLogger(__name__)
@@ -122,7 +123,8 @@ def processar_paginas_para_prata(diretorio_bronze: Path, diretorio_prata: Path) 
         campus = inferir_campus(meta.slug, titulo, meta.contexto)
         prioridade = inferir_prioridade_fonte(meta.contexto, "pagina_html")
         texto_principal, links = extrair_texto_principal(soup)
-        for idx, trecho in enumerate(segmentar_texto(texto_principal), start=1):
+        ano_vigencia = extrair_ano_vigencia(meta.slug, titulo, texto_principal)
+        for idx, (secao, trecho) in enumerate(segmentar_por_secoes(texto_principal, secao_padrao=titulo), start=1):
             hash_texto = _hash_texto(trecho)
             if hash_texto in hashes_vistos:
                 continue
@@ -134,7 +136,7 @@ def processar_paginas_para_prata(diretorio_bronze: Path, diretorio_prata: Path) 
                     slug=meta.slug,
                     tipo_conteudo="pagina_html",
                     titulo=titulo,
-                    secao=f"Parte {idx}",
+                    secao=secao,
                     campus=campus,
                     prioridade_fonte=prioridade,
                     texto=trecho,
@@ -142,6 +144,7 @@ def processar_paginas_para_prata(diretorio_bronze: Path, diretorio_prata: Path) 
                     links_referenciados=links,
                     hash_conteudo=hash_texto,
                     versao_parser=VERSAO_PARSER_HTML,
+                    ano_vigencia=ano_vigencia,
                 )
             )
 
