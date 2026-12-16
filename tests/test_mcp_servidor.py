@@ -3,7 +3,7 @@ import httpx
 
 from ia import mcp_servidor
 from indexacao.repositorio_duckdb import RepositorioOuroDuckDB
-from core.modelos import ChunkPrata
+from core.modelos import ChunkPrata, CursoEstruturado, RegistroNotaCorte
 
 
 def _popular_banco_teste(banco: Path) -> None:
@@ -22,6 +22,37 @@ def _popular_banco_teste(banco: Path) -> None:
     )
     with RepositorioOuroDuckDB(banco, dimensao=4, read_only=False) as repo:
         repo.inicializar_e_popular([chunk], [[1.0, 0.0, 0.0, 0.0]])
+        repo.inicializar_e_popular_cursos(
+            [
+                CursoEstruturado(
+                    slug="ciencia-da-computacao",
+                    nome="Ciência da Computação",
+                    campus="itajuba",
+                    unidade_academica="IMC",
+                    coordenador="Prof",
+                    duracao="8 semestres",
+                    turno="Integral",
+                    email="cco@unifei.edu.br",
+                    url_curso="https://prg.unifei.edu.br/cursos/ciencia-da-computacao/",
+                )
+            ]
+        )
+        repo.inicializar_e_popular_notas_corte(
+            [
+                RegistroNotaCorte(
+                    ano=2026,
+                    processo="sisu",
+                    campus="itajuba",
+                    curso="Ciência da Computação",
+                    vagas=24,
+                    candidatos=286,
+                    relacao_cand_vaga=11.92,
+                    modalidade="AC",
+                    nota_corte=782.33,
+                    slug_origem="69edfwut8deej7v",
+                )
+            ]
+        )
 
 
 def test_mcp_buscar_e_responder_com_duckdb_temporario(tmp_path: Path, monkeypatch) -> None:
@@ -49,3 +80,23 @@ def test_mcp_buscar_e_responder_com_duckdb_temporario(tmp_path: Path, monkeypatc
 def test_mcp_indicar_setor_atendimento() -> None:
     assert "deg" in mcp_servidor.indicar_setor_atendimento("matrícula", campus="Itabira")["url"]
     assert "cops" in mcp_servidor.indicar_setor_atendimento("SISU", campus="Itajubá")["url"]
+
+
+def test_mcp_consultar_notas_corte_e_roteamento(tmp_path: Path, monkeypatch) -> None:
+    banco = tmp_path / "ouro_notas.duckdb"
+    _popular_banco_teste(banco)
+
+    monkeypatch.setattr(mcp_servidor, "CAMINHO_BANCO_OURO", banco)
+    monkeypatch.setattr(mcp_servidor, "DIMENSAO_EMBEDDING", 4)
+    monkeypatch.setattr(mcp_servidor, "gerar_embedding_consulta", lambda *_: [1.0, 0.0, 0.0, 0.0])
+
+    notas = mcp_servidor.consultar_notas_corte("Ciência da Computação", ano=2026, modalidade="AC")
+    assert len(notas) == 1
+    assert notas[0].nota_corte == 782.33
+
+    trechos = mcp_servidor._buscar_trechos_diversos("Qual foi a nota de corte de Ciência da Computação em Itajubá?")
+    assert any(t.tipo_conteudo == "fato_notas_corte" and "782.33" in t.texto for t in trechos)
+
+    ano, mod = mcp_servidor._extrair_filtros_nota_corte("Qual a nota de corte em 2026 na cota LB_EP?")
+    assert ano == 2026
+    assert mod == "LB_EP"
