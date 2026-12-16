@@ -24,17 +24,19 @@ def inferir_campus(slug: str, titulo: str = "", contexto: str = "") -> str:
     return "geral"
 
 
-def inferir_prioridade_fonte(contexto: str, tipo_conteudo: str) -> float:
-    """Define peso de ranking para priorizar FAQs e páginas explicativas sobre PDFs longos."""
+def inferir_prioridade_fonte(contexto: str, tipo_conteudo: str, slug: str = "") -> float:
+    """Define peso de ranking para priorizar FAQs, páginas e calendários principais sobre decisões pontuais."""
     if tipo_conteudo == "faq_qa":
-        return 1.25
+        return 1.35
     if contexto in {"cops", "servicos", "institucional", "cursos_individuais", "tutoriais"} and tipo_conteudo in {
         "pagina_html",
         "tutorial_ocr",
     }:
-        return 1.20
+        return 1.25
+    if contexto == "institucional_arquivos":
+        return 0.95 if slug.lower().startswith("decisao-") else 1.25
     if contexto == "documentos_arquivos":
-        return 1.10
+        return 1.05
     return 1.0
 
 
@@ -91,10 +93,46 @@ def extrair_acordeoes_elementor(html_ou_soup: BeautifulSoup | str) -> list[tuple
     return itens
 
 
+def _converter_tabelas_para_markdown(raiz: Tag) -> None:
+    """Converte elementos <table> em linhas Markdown estruturadas antes da extração de texto."""
+    for tabela in raiz.find_all("table"):
+        linhas_md: list[str] = []
+        for idx_tr, tr in enumerate(tabela.find_all("tr")):
+            celulas = [
+                re.sub(r"\s+", " ", td.get_text(" ", strip=True)).replace("|", "/")
+                for td in tr.find_all(["th", "td"])
+            ]
+            if not any(celulas):
+                continue
+            linhas_md.append("| " + " | ".join(celulas) + " |")
+            if idx_tr == 0:
+                linhas_md.append("| " + " | ".join("---" for _ in celulas) + " |")
+        if linhas_md:
+            tabela.replace_with("\n" + "\n".join(linhas_md) + "\n")
+        else:
+            tabela.decompose()
+
+
+def _marcar_cabecalhos_markdown(raiz: Tag) -> None:
+    """Preserva hierarquia de títulos HTML (h1..h4) como cabeçalhos Markdown."""
+    niveis = {"h1": "#", "h2": "##", "h3": "###", "h4": "####"}
+    for tag_nome, prefixo in niveis.items():
+        for cab in raiz.find_all(tag_nome):
+            texto_cab = re.sub(r"\s+", " ", cab.get_text(" ", strip=True))
+            if texto_cab and not texto_cab.startswith("#"):
+                cab.string = f"\n{prefixo} {texto_cab}\n"
+
+
 def extrair_texto_principal(html_ou_soup: BeautifulSoup | str) -> tuple[str, list[str]]:
-    """Isola .entry-content/<main>, remove menus/ruído e preserva links úteis inline."""
+    """Isola conteúdo principal, preserva tabelas/cabeçalhos em Markdown e links úteis inline."""
     soup = _como_soup(html_ou_soup)
-    raiz = soup.select_one(".entry-content") or soup.find("main") or soup.body
+    raiz = (
+        soup.select_one(".entry-content")
+        or soup.find("main")
+        or soup.find("article")
+        or soup.select_one("#content")
+        or soup.body
+    )
     if raiz is None:
         return "", []
 
@@ -108,6 +146,8 @@ def extrair_texto_principal(html_ou_soup: BeautifulSoup | str) -> tuple[str, lis
 
     links = _extrair_links(raiz)
     _embutir_links_markdown(raiz)
+    _converter_tabelas_para_markdown(raiz)
+    _marcar_cabecalhos_markdown(raiz)
     texto = _normalizar_espacos(raiz.get_text("\n", strip=True))
     return texto, links
 
@@ -138,3 +178,68 @@ def segmentar_texto(texto: str, max_chars: int = 1200, overlap: int = 150) -> li
         inicio = max(fim - overlap, inicio + 1)
 
     return chunks
+
+
+_RE_HEADING_MD = re.compile(r"^(#{1,4})\s+(.+)$")
+
+
+def segmentar_por_secoes(
+    texto: str,
+    max_chars: int = 1200,
+    overlap: int = 150,
+    secao_padrao: str = "Conteúdo Geral",
+) -> list[tuple[str, str]]:
+    """Segmenta texto Markdown por cabeçalhos, injetando o contexto da seção em cada chunk."""
+    texto_limpo = texto.strip()
+    if not texto_limpo:
+        return []
+
+    blocos: list[tuple[str, str]] = []
+    secao_atual = secao_padrao
+    linhas_atuais: list[str] = []
+
+    for linha in texto_limpo.splitlines():
+        if m := _RE_HEADING_MD.match(linha.strip()):
+            corpo = "\n".join(linhas_atuais).strip()
+            if corpo:
+                blocos.append((secao_atual, corpo))
+                linhas_atuais = []
+            secao_atual = m.group(2).strip("* ").strip() or secao_atual
+            linhas_atuais.append(linha)
+        else:
+            linhas_atuais.append(linha)
+
+    corpo_final = "\n".join(linhas_atuais).strip()
+    if corpo_final:
+        blocos.append((secao_atual, corpo_final))
+
+    # Agrupa blocos consecutivos pequenos até o limite max_chars antes de fatiar os longos
+    resultado: list[tuple[str, str]] = []
+    buffer_secao = ""
+    buffer_textos: list[str] = []
+
+    def _descarregar_buffer() -> None:
+        if not buffer_textos:
+            return
+        combinado = "\n\n".join(buffer_textos).strip()
+        if len(combinado) <= max_chars:
+            resultado.append((buffer_secao or secao_padrao, combinado))
+            return
+        prefixo = f"[{buffer_secao}]\n" if buffer_secao and buffer_secao != secao_padrao else ""
+        limite_corpo = max(300, max_chars - len(prefixo))
+        for parte in segmentar_texto(combinado, max_chars=limite_corpo, overlap=overlap):
+            conteudo = f"{prefixo}{parte}" if prefixo and not parte.startswith(f"[{buffer_secao}]") and not parte.startswith("#") else parte
+            resultado.append((buffer_secao or secao_padrao, conteudo))
+
+    for sec, corpo in blocos:
+        tamanho_atual = sum(len(t) + 2 for t in buffer_textos)
+        if buffer_textos and tamanho_atual + len(corpo) > max_chars:
+            _descarregar_buffer()
+            buffer_textos = []
+            buffer_secao = sec
+        if not buffer_textos:
+            buffer_secao = sec
+        buffer_textos.append(corpo)
+
+    _descarregar_buffer()
+    return resultado
