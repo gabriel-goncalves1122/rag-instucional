@@ -30,6 +30,7 @@ class ChunkPrata(BaseModel):
     links_referenciados: list[str] = Field(default_factory=list)
     hash_conteudo: str = Field(..., min_length=64, max_length=64)
     versao_parser: str = Field(..., min_length=1)
+    ano_vigencia: int | None = Field(default=None, ge=1990, le=2100)
 
 
 class CursoEstruturado(BaseModel):
@@ -46,3 +47,19 @@ class CursoEstruturado(BaseModel):
     url_curso: HttpUrl
     url_ppc_sigaa: str = Field(default="")
     url_emec: str = Field(default="")
+
+
+class RegistroNotaCorte(BaseModel):
+    """Contrato tabular estrito para notas de corte e concorrência na Prata e Ouro."""
+
+    ano: int = Field(..., ge=2010, le=2100)
+    processo: str = Field(..., min_length=1)
+    campus: str = Field(..., min_length=1)
+    curso: str = Field(..., min_length=1)
+    vagas: int | None = Field(default=None, ge=0)
+    candidatos: int | None = Field(default=None, ge=0)
+    relacao_cand_vaga: float | None = Field(default=None, ge=0.0)
+    modalidade: str = Field(..., min_length=1)
+    nota_corte: float = Field(..., gt=0.0)
+    url_fonte: str = Field(default="")
+    slug_origem: str = Field(..., min_length=1)
