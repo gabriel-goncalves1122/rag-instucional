@@ -64,7 +64,16 @@ def test_filtrar_trechos_relevantes() -> None:
 
 def test_tem_anafora_explicita() -> None:
     assert tem_anafora_explicita("E esse curso é muito concorrido no SISU?") is True
+    assert tem_anafora_explicita("E em Itabira?") is True
     assert tem_anafora_explicita("Como funciona o Seriado?") is False
+    assert tem_anafora_explicita("E se eu concluir tudo, posso pedir colação extraordinária e diploma?") is False
+
+
+def test_expandir_consulta_sinonimos_coloquiais() -> None:
+    assert "restaurante universitário RU" in expandir_consulta("Bandeijao de Itabira funciona que horas?")
+    assert "desligamento" in expandir_consulta("Como faço pra não jubilar?")
+    assert "frequência" in expandir_consulta("Quantas faltas reprovam?")
+    assert "2ª via" in expandir_consulta("Perdi meu diploma, como tiro outro?")
 
 
 def test_detectar_campus_na_consulta() -> None:

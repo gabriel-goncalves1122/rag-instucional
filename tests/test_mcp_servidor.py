@@ -100,3 +100,30 @@ def test_mcp_consultar_notas_corte_e_roteamento(tmp_path: Path, monkeypatch) -> 
     ano, mod = mcp_servidor._extrair_filtros_nota_corte("Qual a nota de corte em 2026 na cota LB_EP?")
     assert ano == 2026
     assert mod == "LB_EP"
+
+
+def test_mcp_cache_normalizado_e_troca_assunto(tmp_path: Path, monkeypatch) -> None:
+    banco = tmp_path / "ouro_cache.duckdb"
+    _popular_banco_teste(banco)
+    mcp_servidor._CACHE_RESPOSTAS.clear()
+
+    monkeypatch.setattr(mcp_servidor, "CAMINHO_BANCO_OURO", banco)
+    monkeypatch.setattr(mcp_servidor, "DIMENSAO_EMBEDDING", 4)
+    monkeypatch.setattr(mcp_servidor, "RERANKER_ATIVO", False)
+    monkeypatch.setattr(mcp_servidor, "gerar_embedding_consulta", lambda *_: [1.0, 0.0, 0.0, 0.0])
+
+    chamadas = {"ollama": 0}
+
+    def _fake_ollama(req: httpx.Request) -> httpx.Response:
+        chamadas["ollama"] += 1
+        return httpx.Response(200, json={"message": {"content": "O trote é proibido."}})
+
+    monkeypatch.setattr(mcp_servidor, "_obter_cliente_ollama", lambda: httpx.Client(transport=httpx.MockTransport(_fake_ollama)))
+
+    r1 = mcp_servidor.responder_duvida_prg("Existe trote na UNIFEI?")
+    r2 = mcp_servidor.responder_duvida_prg(
+        "existe trote na unifei",
+        historico=[{"role": "user", "content": "Quais cursos existem em Pouso Alegre?"}, {"role": "assistant", "content": "Engenharia de Software."}],
+    )
+    assert r1.resposta == r2.resposta
+    assert chamadas["ollama"] == 1

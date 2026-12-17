@@ -82,12 +82,14 @@ def resolver_titulo_documento(slug: str, texto_amostra: str = "") -> str:
 
 
 def eh_conteudo_valido(texto: str, min_chars: int = 80, max_proporcao_digitos: float = 0.45) -> bool:
-    """Verifica se o chunk tem tamanho útil, não é tela de login e não é tabela numérica pura."""
+    """Verifica se o chunk tem tamanho útil, não é login, formulário em branco ou tabela numérica pura."""
     limpo = texto.strip()
     if len(limpo) < min_chars:
         return False
     lower = limpo.lower()
     if any(padrao in lower for padrao in _PADROES_LIXO):
+        return False
+    if limpo.count("____") >= 2 or limpo.count("\u2002\u2002") >= 2 or limpo.count("(  )") >= 3:
         return False
     proporcao_digitos = sum(ch.isdigit() for ch in limpo) / len(limpo)
     return proporcao_digitos <= max_proporcao_digitos
@@ -110,12 +112,47 @@ def detectar_formato_por_magic_bytes(cabecalho: bytes, extensao: str = "") -> st
     return "desconhecido"
 
 
+_RE_CARIMBO_SIPAC = re.compile(r"^(?:\d{2}/\d{2}/\d{4},\s+\d{2}:\d{2}|.*sipac\.unifei\.edu\.br.*)$", re.I)
+_RE_RODAPE_INSTITUCIONAL = re.compile(
+    r"^(?:Av\.\s*BPS,\s*1303.*|CEP\s*37\.?500[- ]?903.*|Tel\.?:\s*\(35\)\s*3629.*)$",
+    re.I,
+)
+_RE_SUMARIO_PONTILHADO = re.compile(r"\.{5,}")
+_RE_MARCADOR_ESTRUTURAL = re.compile(
+    r"^(?:#{1,4}\s|[|\-*•]|(?:CAP[IÍ]TULO|SE[ÇC][ÃA]O|T[IÍ]TULO|ANEXO|Art\.|§)\b|\d+[.)])",
+    re.I,
+)
+
+
 def limpar_texto_documento(texto: str) -> str:
-    """Corrige hifenização de quebra de linha e normaliza espaços em textos extraídos."""
+    """Remove carimbos SIPAC/rodapés/sumários, junta hifenização e recompõe quebras verticais de PDF."""
     sem_hifen = re.sub(r"(\w)-\n(\w)", r"\1\2", texto)
-    linhas = [re.sub(r"[ \t]+", " ", linha).strip() for linha in sem_hifen.splitlines()]
-    linhas_limpas = [linha for linha in linhas if linha]
-    return "\n".join(linhas_limpas)
+    linhas_filtradas: list[str] = []
+    for raw in sem_hifen.splitlines():
+        limpa = re.sub(r"[ \t]+", " ", raw).strip()
+        if (
+            not limpa
+            or _RE_CARIMBO_SIPAC.match(limpa)
+            or _RE_RODAPE_INSTITUCIONAL.match(limpa)
+            or _RE_SUMARIO_PONTILHADO.search(limpa)
+        ):
+            continue
+        linhas_filtradas.append(limpa)
+
+    recompostas: list[str] = []
+    for linha in linhas_filtradas:
+        if (
+            recompostas
+            and not recompostas[-1].endswith((".", ":", ";", "!", "?"))
+            and not _RE_MARCADOR_ESTRUTURAL.match(linha)
+            and not _RE_MARCADOR_ESTRUTURAL.match(recompostas[-1])
+            and (linha[0].islower() or len(recompostas[-1]) < 45)
+        ):
+            recompostas[-1] = f"{recompostas[-1]} {linha}"
+        else:
+            recompostas.append(linha)
+
+    return "\n".join(recompostas)
 
 
 def remover_cabecalhos_rodapes_repetidos(paginas: list[str]) -> list[str]:
@@ -163,8 +200,8 @@ def extrair_ano_vigencia(slug: str, titulo: str, texto: str = "") -> int | None:
 
 def segmentar_por_estrutura_normativa(
     texto: str,
-    max_chars: int = 1200,
-    overlap: int = 150,
+    max_chars: int = 700,
+    overlap: int = 100,
     secao_inicial: str = "Documento",
 ) -> list[tuple[str, str]]:
     """Segmenta normas, resoluções e editais respeitando capítulos, artigos e itens numerados."""

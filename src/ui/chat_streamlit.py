@@ -67,7 +67,8 @@ if pergunta := st.chat_input("Digite sua dúvida sobre a UNIFEI..."):
 
     with st.chat_message("assistant"):
         try:
-            resposta = st.write_stream(_stream_resposta(pergunta, ctx_param, historico_llm, fontes))
+            with st.spinner("Consultando fontes oficiais..."):
+                resposta = st.write_stream(_stream_resposta(pergunta, ctx_param, historico_llm, fontes))
         except Exception:
             st.error("Não foi possível consultar o assistente no momento. Tente novamente em instantes.")
             st.stop()

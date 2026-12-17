@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal PRG — UNIFEI (Demonstração do Widget)</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #f3f6fa;
+      color: #1f2937;
+    }
+    header {
+      background: #003B71;
+      color: #fff;
+      padding: 20px 32px;
+      border-bottom: 4px solid #D4AF37;
+    }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 6px 0 0; opacity: 0.9; font-size: 14px; }
+    main {
+      max-width: 920px;
+      margin: 32px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #dce3ee;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(0, 59, 113, 0.06);
+    }
+    .card h2 { margin: 0 0 8px; font-size: 16px; color: #003B71; }
+    .card p { margin: 0; font-size: 14px; line-height: 1.5; color: #4b5563; }
+    code { background: #edf2f7; padding: 2px 6px; border-radius: 4px; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pró-Reitoria de Graduação — UNIFEI</h1>
+    <p>Ambiente de demonstração do assistente virtual embutível em qualquer site da universidade</p>
+  </header>
+  <main>
+    <article class="card">
+      <h2>Integração em 1 linha</h2>
+      <p>Para embutir este chat no WordPress da PRG ou em qualquer portal institucional, adicione:<br><br>
+      <code>&lt;script src="https://SEU_SERVIDOR/widget.js" defer&gt;&lt;/script&gt;</code></p>
+    </article>
+    <article class="card">
+      <h2>Isolamento Shadow DOM</h2>
+      <p>O botão flutuante no canto inferior direito isola estilos CSS e funciona em desktop e celular sem quebrar o tema Elementor/WordPress.</p>
+    </article>
+    <article class="card">
+      <h2>Proteção de GPU e Requisições</h2>
+      <p>Rate limit por IP, validação de tamanho, cache instantâneo sem GPU e fila controlada para proteger o Ollama.</p>
+    </article>
+  </main>
+  <script src="/widget.js" defer></script>
+</body>
+</html>

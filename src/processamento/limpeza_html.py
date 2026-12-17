@@ -24,8 +24,14 @@ def inferir_campus(slug: str, titulo: str = "", contexto: str = "") -> str:
     return "geral"
 
 
+_TERMOS_FORMULARIO = ("modelo-", "termo-de-compromisso", "requerimento", "formulario")
+
+
 def inferir_prioridade_fonte(contexto: str, tipo_conteudo: str, slug: str = "") -> float:
-    """Define peso de ranking para priorizar FAQs, páginas e calendários principais sobre decisões pontuais."""
+    """Define peso de ranking para priorizar FAQs, páginas e calendários sobre formulários e decisões pontuais."""
+    slug_lower = slug.lower()
+    if any(t in slug_lower for t in _TERMOS_FORMULARIO) and contexto != "servicos":
+        return 0.70
     if tipo_conteudo == "faq_qa":
         return 1.35
     if contexto in {"cops", "servicos", "institucional", "cursos_individuais", "tutoriais"} and tipo_conteudo in {
@@ -34,7 +40,7 @@ def inferir_prioridade_fonte(contexto: str, tipo_conteudo: str, slug: str = "") 
     }:
         return 1.25
     if contexto == "institucional_arquivos":
-        return 0.95 if slug.lower().startswith("decisao-") else 1.25
+        return 0.95 if slug_lower.startswith("decisao-") else 1.25
     if contexto == "documentos_arquivos":
         return 1.05
     return 1.0
@@ -152,7 +158,7 @@ def extrair_texto_principal(html_ou_soup: BeautifulSoup | str) -> tuple[str, lis
     return texto, links
 
 
-def segmentar_texto(texto: str, max_chars: int = 1200, overlap: int = 150) -> list[str]:
+def segmentar_texto(texto: str, max_chars: int = 700, overlap: int = 100) -> list[str]:
     """Segmenta texto longo em blocos respeitando quebras de linha e sobreposição."""
     texto_limpo = texto.strip()
     if not texto_limpo:
@@ -181,12 +187,18 @@ def segmentar_texto(texto: str, max_chars: int = 1200, overlap: int = 150) -> li
 
 
 _RE_HEADING_MD = re.compile(r"^(#{1,4})\s+(.+)$")
+_RE_CTA_ISOLADO = re.compile(r"^(?:clique aqui|acesse aqui|saiba mais|leia mais)\.?$", re.I)
+
+
+def _eh_apenas_heading(bloco: str) -> bool:
+    linhas = [l.strip() for l in bloco.splitlines() if l.strip()]
+    return bool(linhas) and all(_RE_HEADING_MD.match(l) for l in linhas)
 
 
 def segmentar_por_secoes(
     texto: str,
-    max_chars: int = 1200,
-    overlap: int = 150,
+    max_chars: int = 700,
+    overlap: int = 100,
     secao_padrao: str = "Conteúdo Geral",
 ) -> list[tuple[str, str]]:
     """Segmenta texto Markdown por cabeçalhos, injetando o contexto da seção em cada chunk."""
@@ -199,7 +211,10 @@ def segmentar_por_secoes(
     linhas_atuais: list[str] = []
 
     for linha in texto_limpo.splitlines():
-        if m := _RE_HEADING_MD.match(linha.strip()):
+        l_strip = linha.strip()
+        if _RE_CTA_ISOLADO.match(l_strip):
+            continue
+        if m := _RE_HEADING_MD.match(l_strip):
             corpo = "\n".join(linhas_atuais).strip()
             if corpo:
                 blocos.append((secao_atual, corpo))
@@ -222,16 +237,22 @@ def segmentar_por_secoes(
         if not buffer_textos:
             return
         combinado = "\n\n".join(buffer_textos).strip()
+        if _eh_apenas_heading(combinado):
+            return
         if len(combinado) <= max_chars:
             resultado.append((buffer_secao or secao_padrao, combinado))
             return
         prefixo = f"[{buffer_secao}]\n" if buffer_secao and buffer_secao != secao_padrao else ""
         limite_corpo = max(300, max_chars - len(prefixo))
         for parte in segmentar_texto(combinado, max_chars=limite_corpo, overlap=overlap):
+            if _eh_apenas_heading(parte):
+                continue
             conteudo = f"{prefixo}{parte}" if prefixo and not parte.startswith(f"[{buffer_secao}]") and not parte.startswith("#") else parte
             resultado.append((buffer_secao or secao_padrao, conteudo))
 
     for sec, corpo in blocos:
+        if _eh_apenas_heading(corpo):
+            continue
         tamanho_atual = sum(len(t) + 2 for t in buffer_textos)
         if buffer_textos and tamanho_atual + len(corpo) > max_chars:
             _descarregar_buffer()

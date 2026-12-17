@@ -5,9 +5,28 @@ from indexacao.repositorio_duckdb import ResultadoBuscaOuro
 
 _SINONIMOS: dict[str, str] = {
     "bandejao": "restaurante universitário RU",
+    "bandeijao": "restaurante universitário RU",
     "ru": "restaurante universitário RU",
+    "jubilar": "desligamento jubilamento norma graduação",
+    "jubilamento": "desligamento jubilamento norma graduação",
+    "faltas": "frequência mínima reprovação faltas graduação",
+    "falta": "frequência mínima reprovação faltas graduação",
+    "perdi": "2ª via segunda via",
+    "remanescentes": "vagas remanescentes transferência portador diploma",
+    "extensao": "curricularização extensão 10% carga horária resolução cepead 66",
+    "simultanea": "Lei 12.089 matrícula simultânea dois cursos graduação",
+    "graduacoes": "Lei 12.089 matrícula simultânea dois cursos graduação",
+    "eduroam": "eduroam rede sem fio wi-fi tutorial",
+    "wifi": "eduroam rede sem fio wi-fi tutorial",
+    "wi-fi": "eduroam rede sem fio wi-fi tutorial",
+    "transferencia": "transferência externa interna vagas remanescentes portador diploma",
+    "requerimento": "requerimentos formulário solicitação prg",
+    "ingresso": "opções ingresso vestibular seriado sisu transferência",
+    "licenciatura": "cursos itajubá distância física licenciatura",
     "trancar": "suspensão programa graduação trancamento",
+    "tranca": "suspensão programa graduação trancamento",
     "trancamento": "suspensão programa graduação trancamento",
+    "enem": "SISU ENEM ingresso notas",
     "ajuste": "ajuste matrícula disciplinas cpaa",
     "estagio": "estágio termo compromisso TCE cceae",
     "bolsa": "bolsas permanência assistência estudantil",
@@ -69,9 +88,22 @@ _MARCADORES_DEPENDENCIA = (
 )
 
 
+_ANAFORAS_ENTIDADE = (
+    "esse curso", "essa cota", "nesse curso", "nisso", "disso",
+    "dele", "dela", "e no outro", "e na outra", " lá", " la?",
+    "e para ", "e quanto a ", "e no caso de ",
+)
+
+
 def tem_anafora_explicita(pergunta: str) -> bool:
-    """Detecta referência direta ao turno anterior (ex.: 'esse curso', 'lá', 'e se')."""
+    """Detecta referência direta ao turno anterior, evitando sobrescrever temas autônomos com 'e se'."""
     sem_acento = unicodedata.normalize("NFKD", pergunta).encode("ascii", "ignore").decode("ascii").lower()
+    if any(m in sem_acento for m in _ANAFORAS_ENTIDADE):
+        return True
+    if len(sem_acento.split()) <= 6 and detectar_campi_na_consulta(pergunta):
+        return True
+    if _normalizar_tokens(pergunta) & _TEMAS_AUTONOMOS:
+        return False
     return any(m in sem_acento for m in _MARCADORES_DEPENDENCIA)
 
 

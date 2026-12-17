@@ -76,7 +76,7 @@ services:
     environment:
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:3b}
-      - MODELO_EMBEDDING=${MODELO_EMBEDDING:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      - MODELO_EMBEDDING=${MODELO_EMBEDDING:-intfloat/multilingual-e5-large}
       - MCP_HOST=${MCP_HOST:-0.0.0.0}
       - MCP_PORT=${MCP_PORT:-8000}
       - FASTEMBED_CACHE_PATH=/tmp/fastembed_cache
@@ -87,15 +87,15 @@ services:
       - fastembed_cache:/tmp/fastembed_cache
     command: ["uv", "run", "--no-sync", "python", "-m", "ia.mcp_servidor"]
     cpus: "4.0"
-    mem_limit: 2g
+    mem_limit: 4g
     networks:
       - rag_network
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 20s
+      retries: 10
+      start_period: 60s
 
   chat-ui:
     build:

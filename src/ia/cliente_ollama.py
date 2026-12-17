@@ -10,7 +10,7 @@ def gerar_resposta_ollama(
     cliente: httpx.Client,
     temperatura: float = 0.1,
     num_predict: int = 900,
-    num_ctx: int = 2048,
+    num_ctx: int = 3072,
 ) -> str:
     """Envia mensagens para a API /api/chat do Ollama e retorna o conteúdo da resposta."""
     url = f"{base_url.rstrip('/')}/api/chat"
@@ -39,7 +39,7 @@ def gerar_resposta_ollama_stream(
     cliente: httpx.Client,
     temperatura: float = 0.1,
     num_predict: int = 900,
-    num_ctx: int = 2048,
+    num_ctx: int = 3072,
 ) -> Iterator[str]:
     """Faz streaming de tokens da API /api/chat do Ollama."""
     url = f"{base_url.rstrip('/')}/api/chat"

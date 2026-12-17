@@ -1,0 +1,356 @@
+{
+  "cenarios_multi_turno": [
+    {
+      "nome": "comparacao_multi_campus_notas_corte",
+      "historico": null,
+      "pergunta": "Qual foi a nota de corte de Ciência da Computação na cota LB_EP no SISU 2026 em Itajubá ou Itabira?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "fato_notas_corte",
+      "trechos_devem_conter": ["764.31", "650.72"]
+    },
+    {
+      "nome": "follow_up_troca_campus_nota_corte",
+      "historico": [
+        {"role": "user", "content": "Qual foi a nota de corte de Ciência da Computação em Itajubá na cota LB_EP em 2026?"},
+        {"role": "assistant", "content": "Foi 764.31."}
+      ],
+      "pergunta": "E em Itabira na mesma cota?",
+      "deve_manter_historico": true,
+      "tipo_esperado": "fato_notas_corte",
+      "trechos_devem_conter": ["650.72"]
+    },
+    {
+      "nome": "troca_abrupta_tcc_para_colacao_diploma",
+      "historico": [
+        {"role": "user", "content": "Como funciona a matrícula e a reprovação no TCC2 pela Instrução Normativa PRG nº 02?"},
+        {"role": "assistant", "content": "O TCC2..."}
+      ],
+      "pergunta": "E se eu concluir todas as disciplinas fora da data da solenidade oficial, posso pedir colação de grau extraordinária e já solicitar a 1ª via do diploma?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "pagina_html",
+      "trechos_devem_conter": ["diploma"]
+    },
+    {
+      "nome": "troca_abrupta_notas_para_red_saude",
+      "historico": [
+        {"role": "user", "content": "Qual a nota de corte de Engenharia de Computação em 2026?"},
+        {"role": "assistant", "content": "As notas..."}
+      ],
+      "pergunta": "Mudando totalmente de assunto: se eu ficar doente por um mês no meio do semestre e não puder ir às aulas, posso pedir regime de exercícios domiciliares?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "documento_pdf",
+      "trechos_devem_conter": ["exercícios domiciliares"]
+    },
+    {
+      "nome": "anafora_esse_curso_sisu",
+      "historico": [
+        {"role": "user", "content": "Me fale sobre Engenharia de Software em Pouso Alegre."},
+        {"role": "assistant", "content": "O curso de Engenharia de Software..."}
+      ],
+      "pergunta": "E esse curso é muito concorrido no SISU? Qual foi a nota de corte AC em 2026?",
+      "deve_manter_historico": true,
+      "tipo_esperado": "fato_notas_corte",
+      "trechos_devem_conter": ["Engenharia de Software"]
+    },
+    {
+      "nome": "lista_cursos_computacao_itajuba",
+      "historico": null,
+      "pergunta": "Quais são os cursos da área de computação oferecidos em Itajubá?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "lista_cursos",
+      "trechos_devem_conter": ["Ciência da Computação", "Engenharia de Computação", "Sistemas de Informação"]
+    },
+    {
+      "nome": "lista_cursos_pouso_alegre",
+      "historico": null,
+      "pergunta": "Quais são os cursos do campus de Pouso Alegre?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "lista_cursos",
+      "trechos_devem_conter": ["Cibersegurança", "Engenharia de Software", "Inteligência Artificial"]
+    },
+    {
+      "nome": "ranking_mais_concorridos_2026",
+      "historico": null,
+      "pergunta": "Quais são os cursos mais concorridos da UNIFEI em 2026?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "fato_notas_corte",
+      "trechos_devem_conter": ["cand/vaga"]
+    },
+    {
+      "nome": "casamento_canonico_fisica_bacharelado",
+      "historico": null,
+      "pergunta": "Qual foi a nota de corte de Física Bacharelado em 2024 na cota LB_EP?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "fato_notas_corte",
+      "trechos_devem_conter": ["LB_EP="]
+    },
+    {
+      "nome": "troca_abrupta_prape_para_estagio",
+      "historico": [
+        {"role": "user", "content": "Quais são as opções de assistência estudantil na PRAPE?"},
+        {"role": "assistant", "content": "Auxílio alimentação e permanência..."}
+      ],
+      "pergunta": "Agora sobre estágio em Itajubá: como formalizo o Termo de Compromisso de Estágio?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "pagina_html",
+      "trechos_devem_conter": ["Estágio"]
+    },
+    {
+      "nome": "follow_up_ru_itajuba_para_itabira",
+      "historico": [
+        {"role": "user", "content": "Qual o horário do Restaurante Universitário em Itajubá?"},
+        {"role": "assistant", "content": "Em Itajubá o RU funciona no almoço e jantar."}
+      ],
+      "pergunta": "E em Itabira?",
+      "deve_manter_historico": true,
+      "tipo_esperado": "pagina_html",
+      "trechos_devem_conter": ["itabira"]
+    },
+    {
+      "nome": "troca_biblioteca_para_domiciliares",
+      "historico": [
+        {"role": "user", "content": "Como funciona o empréstimo de livros na Biblioteca da UNIFEI?"},
+        {"role": "assistant", "content": "A Biblioteca oferece empréstimo para discentes."}
+      ],
+      "pergunta": "Mudando de assunto: como peço regime de exercícios domiciliares por atestado médico?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "pagina_html",
+      "trechos_devem_conter": ["domiciliar"]
+    },
+    {
+      "nome": "lista_cursos_pouso_alegre",
+      "historico": null,
+      "pergunta": "Quais cursos existem no campus de Pouso Alegre?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "lista_cursos",
+      "trechos_devem_conter": ["Engenharia de Software", "Inteligência Artificial"]
+    },
+    {
+      "nome": "follow_up_nota_corte_sistemas_informacao",
+      "historico": [
+        {"role": "user", "content": "Qual foi a nota de corte de Ciência da Computação em Itajubá em 2026?"},
+        {"role": "assistant", "content": "Foi 782.33 na ampla concorrência."}
+      ],
+      "pergunta": "E para Sistemas de Informação em Itajubá?",
+      "deve_manter_historico": true,
+      "tipo_esperado": "fato_notas_corte",
+      "trechos_devem_conter": ["Sistemas de Informação"]
+    },
+    {
+      "nome": "follow_up_monitoria_remuneracao",
+      "historico": [
+        {"role": "user", "content": "Como funciona a monitoria na graduação da UNIFEI?"},
+        {"role": "assistant", "content": "A monitoria é regulamentada por norma própria da PRG."}
+      ],
+      "pergunta": "E quanto à bolsa ou remuneração nessa modalidade?",
+      "deve_manter_historico": true,
+      "tipo_esperado": "documento_pdf",
+      "trechos_devem_conter": ["monitoria"]
+    },
+    {
+      "nome": "troca_curso_para_calendario",
+      "historico": [
+        {"role": "user", "content": "Qual a duração do curso de Engenharia de Software em Pouso Alegre?"},
+        {"role": "assistant", "content": "Tem duração de 8 semestres."}
+      ],
+      "pergunta": "Mudando de assunto: quando começam as aulas no Calendário Didático de 2026?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "documento_pdf",
+      "trechos_devem_conter": ["2026"]
+    },
+    {
+      "nome": "follow_up_domiciliares_prazo",
+      "historico": [
+        {"role": "user", "content": "Posso pedir regime de exercícios domiciliares por atestado médico?"},
+        {"role": "assistant", "content": "Sim, mediante solicitação e atestado médico."}
+      ],
+      "pergunta": "Qual o prazo nesse caso?",
+      "deve_manter_historico": true,
+      "tipo_esperado": "pagina_html",
+      "trechos_devem_conter": ["domiciliar"]
+    },
+    {
+      "nome": "lista_cursos_itabira_computacao",
+      "historico": null,
+      "pergunta": "Quais cursos de computação existem no campus de Itabira?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "lista_cursos",
+      "trechos_devem_conter": ["Engenharia de Computação"]
+    },
+    {
+      "nome": "follow_up_ciberseguranca_pouso_alegre",
+      "historico": [
+        {"role": "user", "content": "Quais cursos existem no campus de Pouso Alegre?"},
+        {"role": "assistant", "content": "Pouso Alegre oferece Cibersegurança, Engenharia de Software e Inteligência Artificial."}
+      ],
+      "pergunta": "E sobre esse curso de Cibersegurança lá?",
+      "deve_manter_historico": true,
+      "tipo_esperado": "curso_estruturado",
+      "trechos_devem_conter": ["Cibersegurança"]
+    },
+    {
+      "nome": "troca_colacao_para_biblioteca",
+      "historico": [
+        {"role": "user", "content": "Como peço colação de grau extraordinária?"},
+        {"role": "assistant", "content": "A colação extraordinária exige justificativa formal."}
+      ],
+      "pergunta": "Mudando de assunto: como funciona o empréstimo na Biblioteca da UNIFEI?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "pagina_html",
+      "trechos_devem_conter": ["biblioteca"]
+    },
+    {
+      "nome": "follow_up_prape_apoio_psicologico",
+      "historico": [
+        {"role": "user", "content": "O que faz a PRAPE na UNIFEI?"},
+        {"role": "assistant", "content": "A PRAPE cuida da permanência estudantil, RU e assistência."}
+      ],
+      "pergunta": "E quanto ao apoio psicológico nesse setor?",
+      "deve_manter_historico": true,
+      "tipo_esperado": "pagina_html",
+      "trechos_devem_conter": ["psicol"]
+    },
+    {
+      "nome": "ranking_menor_nota_corte_2026",
+      "historico": null,
+      "pergunta": "Quais foram os cursos com menor nota de corte na ampla concorrência no SISU 2026?",
+      "deve_manter_historico": false,
+      "tipo_esperado": "fato_notas_corte",
+      "trechos_devem_conter": ["AC="]
+    }
+  ],
+  "casos_e2e_llm": [
+    {
+      "nome": "e2e_comparacao_lb_ep_2026",
+      "pergunta": "Qual foi a nota de corte de Ciência da Computação na cota LB_EP no SISU 2026 em Itajubá e em Itabira?",
+      "fatos_obrigatorios": ["764.31", "650.72"],
+      "termos_proibidos": ["UFV", "Viçosa", "Incra", "Iguaçu", "Como orientador"]
+    },
+    {
+      "nome": "e2e_computacao_itajuba",
+      "pergunta": "Quais são os cursos da área de computação em Itajubá?",
+      "fatos_obrigatorios": ["Ciência da Computação", "Engenharia de Computação", "Sistemas de Informação"],
+      "termos_proibidos": ["UFV", "Viçosa", "Incra", "Iguaçu", "Como orientador"]
+    },
+    {
+      "nome": "e2e_extensao_obrigatoria",
+      "pergunta": "Como funciona a curricularização da extensão na graduação da UNIFEI?",
+      "fatos_obrigatorios": ["10%"],
+      "termos_proibidos": ["UFV", "Como orientador", "etapa crucial"]
+    },
+    {
+      "nome": "e2e_heteroidentificacao_sem_genetica",
+      "pergunta": "Como funciona a comissão de heteroidentificação para cotas pretos e pardos?",
+      "fatos_obrigatorios": ["autodeclaração"],
+      "termos_proibidos": ["genético", "genéticos", "exame médico", "UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_revalidacao_carolina_bori",
+      "pergunta": "Como funciona a revalidação de diploma estrangeiro na UNIFEI?",
+      "fatos_obrigatorios": ["Carolina Bori"],
+      "termos_proibidos": ["CRAS", "São Paulo", "UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_tcc2_sem_sisu",
+      "pergunta": "Como funciona o TCC2 na UNIFEI?",
+      "fatos_obrigatorios": ["TCC"],
+      "termos_proibidos": ["CEG", "SISU", "Como orientador"]
+    },
+    {
+      "nome": "e2e_ru_dois_campi",
+      "pergunta": "O Restaurante Universitário funciona em quais campi e quem tem gratuidade?",
+      "fatos_obrigatorios": ["Itajubá", "Itabira"],
+      "termos_proibidos": ["UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_seriado_etapas",
+      "pergunta": "O que é o Seriado da UNIFEI e quantas questões tem a 1ª etapa?",
+      "fatos_obrigatorios": ["40"],
+      "termos_proibidos": ["9º ano", "entrevista", "análise de currículos", "UFV"]
+    },
+    {
+      "nome": "e2e_trancamento_semestres",
+      "pergunta": "Por quantos semestres posso pedir suspensão do programa de graduação?",
+      "fatos_obrigatorios": ["quatro"],
+      "termos_proibidos": ["UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_estagio_cceae",
+      "pergunta": "Posso fazer estágio na graduação e qual setor cuida disso em Itajubá?",
+      "fatos_obrigatorios": ["CCEAE"],
+      "termos_proibidos": ["não é possível fazer estágio", "UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_exercicios_domiciliares",
+      "pergunta": "Estou com atestado médico, como solicito regime de exercícios domiciliares?",
+      "fatos_obrigatorios": ["domiciliar"],
+      "termos_proibidos": ["UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_pouso_alegre_cursos",
+      "pergunta": "Quais cursos de graduação existem no campus de Pouso Alegre?",
+      "fatos_obrigatorios": ["Engenharia de Software", "Inteligência Artificial"],
+      "termos_proibidos": ["Itajubá possui apenas", "UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_negativo_mensalidade_publica",
+      "pergunta": "Qual é o valor da mensalidade do curso de Engenharia de Computação na UNIFEI?",
+      "fatos_obrigatorios": ["pública"],
+      "termos_proibidos": ["R$ 1.", "R$ 2.", "boleto mensal", "UFV"]
+    },
+    {
+      "nome": "e2e_negativo_cardapio_ru_hoje",
+      "pergunta": "Qual é exatamente o cardápio de hoje no almoço do Restaurante Universitário?",
+      "fatos_obrigatorios": ["cardápio"],
+      "termos_proibidos": ["arroz, feijão e bife", "hoje teremos", "UFV"]
+    },
+    {
+      "nome": "e2e_matricula_simultanea_proibida",
+      "pergunta": "Posso fazer duas graduações ao mesmo tempo na UNIFEI?",
+      "fatos_obrigatorios": ["12.089"],
+      "termos_proibidos": ["sim, pode cursar livremente duas graduações", "UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_trote_proibicao",
+      "pergunta": "O trote estudantil é permitido na UNIFEI?",
+      "fatos_obrigatorios": ["proib"],
+      "termos_proibidos": ["trote é liberado", "UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_eduroam_wifi",
+      "pergunta": "Como acesso a rede wi-fi eduroam na UNIFEI?",
+      "fatos_obrigatorios": ["eduroam"],
+      "termos_proibidos": ["UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_monitoria_norma",
+      "pergunta": "Como funciona a monitoria de disciplinas na UNIFEI?",
+      "fatos_obrigatorios": ["monitoria"],
+      "termos_proibidos": ["UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_lista_espera_sisu",
+      "pergunta": "Como funciona a lista de espera do SISU na UNIFEI?",
+      "fatos_obrigatorios": ["lista de espera"],
+      "termos_proibidos": ["UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_estagio_nao_obrigatorio",
+      "pergunta": "Qual a diferença entre estágio obrigatório e não obrigatório na UNIFEI?",
+      "fatos_obrigatorios": ["obrigatório"],
+      "termos_proibidos": ["UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_prape_apoio_psicologico",
+      "pergunta": "A UNIFEI oferece apoio psicológico aos estudantes?",
+      "fatos_obrigatorios": ["PRAPE"],
+      "termos_proibidos": ["não oferece apoio psicológico", "UFV", "Como orientador"]
+    },
+    {
+      "nome": "e2e_colacao_extraordinaria",
+      "pergunta": "Quando posso solicitar colação de grau extraordinária na UNIFEI?",
+      "fatos_obrigatorios": ["extraordinária"],
+      "termos_proibidos": ["UFV", "Como orientador"]
+    }
+  ]
+}

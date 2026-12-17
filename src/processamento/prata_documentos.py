@@ -6,7 +6,6 @@ from pathlib import Path
 import time
 
 from docx import Document
-import duckdb
 import numpy as np
 from PIL import Image
 import pymupdf
@@ -15,7 +14,6 @@ from rapidocr_onnxruntime import RapidOCR
 
 from core.config import VERSAO_PARSER_DOCS
 from core.modelos import ChunkPrata, MetadadosBronze, RegistroNotaCorte
-from ingestao.comum.escritor_bronze import carregar_proveniencia, escrever_atomico_texto
 from processamento.extrator_notas_corte import (
     eh_documento_notas_corte,
     extrair_notas_corte_de_pdf,
@@ -36,25 +34,14 @@ from processamento.limpeza_html import (
     inferir_campus,
     inferir_prioridade_fonte,
 )
+from processamento.prata_documentos_io import (
+    _DESTINOS_POR_CONTEXTO,
+    _carregar_cache_prata,
+    _carregar_registros_arquivos_bronze,
+    _gravar_jsonl_atomico,
+)
 
 logger = logging.getLogger(__name__)
-
-_DESTINOS_POR_CONTEXTO: dict[str, tuple[str, str]] = {
-    "documentos_arquivos": ("normas", "chunks_normas.jsonl"),
-    "cops_arquivos": ("editais", "chunks_editais.jsonl"),
-    "servicos_arquivos": ("servicos", "chunks_servicos.jsonl"),
-    "institucional_arquivos": ("calendarios", "chunks_calendarios.jsonl"),
-    "cursos_arquivos": ("atos_cursos", "chunks_atos_cursos.jsonl"),
-}
-
-
-def _carregar_registros_arquivos_bronze(diretorio_bronze: Path) -> list[MetadadosBronze]:
-    registros: list[MetadadosBronze] = []
-    for prov_file in sorted(diretorio_bronze.rglob("*_arquivos__proveniencia.json")):
-        itens = carregar_proveniencia(prov_file)
-        ultimos = {item.slug: item for item in itens}
-        registros.extend(ultimos.values())
-    return registros
 
 
 def _extrair_paginas_pdf_texto(caminho: Path) -> list[str]:
@@ -101,14 +88,6 @@ def _extrair_texto_docx(caminho: Path) -> str:
             if celulas:
                 partes.append(" | ".join(celulas))
     return "\n".join(partes)
-
-
-def _gravar_jsonl_atomico(destino: Path, chunks: list[ChunkPrata]) -> None:
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    conteudo = "\n".join(chunk.model_dump_json() for chunk in chunks)
-    if conteudo:
-        conteudo += "\n"
-    escrever_atomico_texto(destino, conteudo)
 
 
 def _adicionar_chunk_se_valido(
@@ -190,58 +169,6 @@ def _segmentar_e_adicionar(
         else:
             descartados += 1
     return adicionados, descartados
-
-
-def _carregar_cache_prata(
-    diretorio_prata: Path,
-    manifesto_path: Path,
-) -> tuple[dict[str, dict[str, str]], dict[tuple[str, str], list[ChunkPrata]], dict[str, list[RegistroNotaCorte]]]:
-    if not manifesto_path.exists():
-        return {}, {}, {}
-    try:
-        manifesto = json.loads(manifesto_path.read_text(encoding="utf-8"))
-        chunks_cache: dict[tuple[str, str], list[ChunkPrata]] = {}
-        for ctx, (pasta, nome_arq) in _DESTINOS_POR_CONTEXTO.items():
-            arq = diretorio_prata / pasta / nome_arq
-            if not arq.exists():
-                return {}, {}, {}
-            for linha in arq.read_text(encoding="utf-8").splitlines():
-                if not linha.strip():
-                    continue
-                chunk = ChunkPrata.model_validate_json(linha)
-                if chunk.tipo_conteudo != "tabela_notas_corte":
-                    chunks_cache.setdefault((ctx, chunk.slug), []).append(chunk)
-
-        notas_cache: dict[str, list[RegistroNotaCorte]] = {}
-        parquet_notas = diretorio_prata / "cops" / "notas_corte.parquet"
-        if parquet_notas.exists():
-            with duckdb.connect(":memory:") as conn:
-                rows = conn.execute(
-                    """
-                    SELECT ano, processo, campus, curso, vagas, candidatos,
-                           relacao_cand_vaga, modalidade, nota_corte, url_fonte, slug_origem
-                    FROM read_parquet(?)
-                    """,
-                    [str(parquet_notas)],
-                ).fetchall()
-            for r in rows:
-                reg = RegistroNotaCorte(
-                    ano=r[0],
-                    processo=r[1],
-                    campus=r[2],
-                    curso=r[3],
-                    vagas=r[4],
-                    candidatos=r[5],
-                    relacao_cand_vaga=r[6],
-                    modalidade=r[7],
-                    nota_corte=r[8],
-                    url_fonte=r[9],
-                    slug_origem=r[10],
-                )
-                notas_cache.setdefault(reg.slug_origem, []).append(reg)
-        return manifesto, chunks_cache, notas_cache
-    except Exception:
-        return {}, {}, {}
 
 
 def _processar_pdf(

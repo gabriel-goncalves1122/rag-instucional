@@ -73,9 +73,12 @@ uv run python -m cli.avaliar_rag
 
 ---
 
-## Documentação de Pesquisa
+## Documentação
 
-- [01 — Visão Geral e Arquitetura RAG](docs/01-visao-geral-e-arquitetura-rag.md)
-- [02 — Inventário Completo por Tipo de Dado](docs/02-inventario-tipos-de-dados.md)
-- [03 — Mapeamento de Cursos e Contatos](docs/03-mapeamento-cursos-e-contatos.md)
-- [Guia de Evolução de Projetos de Software](docs/guia-evolucao-projetos-software.md)
+A documentação técnica completa está organizada em módulos em [`docs/README.md`](docs/README.md):
+
+1. **Arquitetura e Contratos:** [Visão Geral Lakehouse & FCIS](docs/01-arquitetura/visao-geral-lakehouse-fcis.md) · [Contratos e Configuração](docs/01-arquitetura/contratos-e-configuracao.md) · [Guia de Evolução](docs/01-arquitetura/guia-evolucao-projetos-software.md)
+2. **Domínio e Fontes Oficiais:** [Visão Geral RAG](docs/02-dominio-e-fontes/visao-geral-e-arquitetura-rag.md) · [Inventário de Dados](docs/02-dominio-e-fontes/inventario-tipos-de-dados.md) · [Cursos e Contatos](docs/02-dominio-e-fontes/mapeamento-cursos-e-contatos.md)
+3. **Pipeline de Dados:** [Camada Bronze](docs/03-pipeline-dados/camada-bronze-ingestao.md) · [Camada Prata](docs/03-pipeline-dados/camada-prata-processamento.md) · [Camada Ouro](docs/03-pipeline-dados/camada-ouro-indexacao.md)
+4. **IA, MCP e Interface:** [Servidor MCP](docs/04-ia-mcp-e-interface/servidor-mcp-e-ferramentas.md) · [Prompt & Ollama](docs/04-ia-mcp-e-interface/prompt-rag-e-ollama.md) · [Streamlit UI](docs/04-ia-mcp-e-interface/interface-streamlit.md)
+5. **Operação, Testes e Evals:** [CLI e Pipeline](docs/05-operacao-testes-e-evals/cli-e-automacao.md) · [Infraestrutura e Docker](docs/05-operacao-testes-e-evals/infraestrutura-e-docker.md) · [Testes e Benchmark](docs/05-operacao-testes-e-evals/testes-e-benchmark-rag.md)

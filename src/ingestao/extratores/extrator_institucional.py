@@ -23,6 +23,9 @@ FONTES_INSTITUCIONAL: dict[str, str] = {
     "prape-assistencia-prioritaria": "https://prape.unifei.edu.br/assistencia-prioritaria",
     "prape-apoio-psicologico": "https://prape.unifei.edu.br/apoio-psicologico/",
     "prape-ru": "https://prape.unifei.edu.br/ru/",
+    "prape-ru-itajuba": "https://prape.unifei.edu.br/ru/itajuba/",
+    "prape-ru-itabira": "https://prape.unifei.edu.br/ru/itabira/",
+    "biblioteca-bim": "https://bim.unifei.edu.br/",
 }
 
 

@@ -20,6 +20,7 @@ def test_eh_conteudo_valido_filtra_curtos_login_e_tabelas_numericas() -> None:
     assert eh_conteudo_valido("Sign in\nto continue to Google Drive" + (" " * 80)) is False
     assert eh_conteudo_valido("Texto muito curto") is False
     assert eh_conteudo_valido("1234567890 123,45 678,90 " * 5) is False
+    assert eh_conteudo_valido("Ao(s) ____ dia(s) do mês ____ na cidade de ____ para estágio obrigatório." + (" " * 20)) is False
     assert eh_conteudo_valido("Norma de Graduação da UNIFEI estabelece as regras oficiais de matrícula, trancamento e desligamento.") is True
 
 
@@ -41,8 +42,13 @@ def test_resolver_titulo_documento() -> None:
 
 
 def test_limpar_texto_documento_junta_hifenizacao() -> None:
-    bruto = "Uni-\nversidade   Federal\n\n\nde Itajubá"
-    assert limpar_texto_documento(bruto) == "Universidade Federal\nde Itajubá"
+    bruto = (
+        "06/11/2026, 13:36\n"
+        "sipac.unifei.edu.br/sipac/protocolo\n"
+        "CAPÍTULO I .................................................... 2\n"
+        "Uni-\nversidade   Federal\nde Itajubá"
+    )
+    assert limpar_texto_documento(bruto) == "Universidade Federal de Itajubá"
 
 
 def test_remover_cabecalhos_rodapes_repetidos() -> None:

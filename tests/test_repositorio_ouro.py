@@ -151,3 +151,17 @@ def test_repositorio_ouro_constelacao_cursos_e_notas_corte(tmp_path: Path) -> No
         docs = repo_ro.consultar_documentos("Ingressantes")
         assert len(docs) == 1
         assert docs[0]["links_referenciados"] == ["https://sigaa.unifei.edu.br/"]
+
+
+def test_repositorio_ouro_bonus_titulo_sem_acento(tmp_path: Path) -> None:
+    banco = tmp_path / "acentos.duckdb"
+    chunks = [
+        _criar_chunk("c_adm", "cursos_individuais", "Administração", "Curso presencial em Itajubá."),
+        _criar_chunk("c_outro", "tutoriais", "E-mail Institucional", "Acesse seu e-mail institucional."),
+    ]
+    with RepositorioOuroDuckDB(banco, dimensao=4, read_only=False) as repo:
+        repo.inicializar_e_popular(chunks, [[0.5, 0.5, 0.0, 0.0], [0.5, 0.5, 0.0, 0.0]])
+
+    with RepositorioOuroDuckDB(banco, dimensao=4, read_only=True) as repo_ro:
+        res = repo_ro.buscar_hibrido("administracao", [0.5, 0.5, 0.0, 0.0], top_k=2)
+        assert res[0].chunk_id == "c_adm"
